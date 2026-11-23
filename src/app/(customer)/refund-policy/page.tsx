@@ -9,7 +9,7 @@ export const metadata = buildMetadata({
 })
 
 /** Re-read the payment provider setting every minute so the wording follows Admin → Payments. */
-export const revalidate = 60
+export const revalidate = 86400
 
 export default async function RefundPolicyPage() {
   return <RefundPolicy provider={await getCheckoutProvider()} />

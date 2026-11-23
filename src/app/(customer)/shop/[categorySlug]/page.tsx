@@ -6,7 +6,7 @@ type Props = { params: Promise<{ categorySlug: string }> }
 
 /** Category pages are prerendered and cached; filter and ?page= variants go through /q/shop/[categorySlug] (see src/middleware.ts). */
 export const dynamic = 'force-static'
-export const revalidate = 300
+export const revalidate = 600
 
 export async function generateStaticParams() {
   const cats = await getAllCategories()

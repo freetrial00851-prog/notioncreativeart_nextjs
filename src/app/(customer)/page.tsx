@@ -20,7 +20,7 @@ import { HOME_FAQ } from '@/lib/homeFaq'
  * (checked first in Home.tsx); do not call headers() here or the route
  * becomes fully dynamic and defeats revalidate.
  */
-export const revalidate = 60
+export const revalidate = 600
 
 export async function generateMetadata(): Promise<Metadata> {
   const { seo, siteOgImage } = await getSiteSeoContext()

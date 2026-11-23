@@ -227,9 +227,9 @@ export async function getCategoryIntro(slug: string): Promise<string | null> {
  * reads the query string, and each request used to wait on two database round trips before sending any HTML.
  * A new or edited pattern shows up on the listing within a minute, the same freshness as its product page.
  */
-export const getShopSeed = unstable_cache(getShopSeedUncached, ['shop-seed-v1'], { revalidate: 60, tags: ['products'] })
-export const getFreeSeed = unstable_cache(getFreeSeedUncached, ['free-seed-v1'], { revalidate: 60, tags: ['products'] })
-export const getBeginnerSeed = unstable_cache(getBeginnerSeedUncached, ['beginner-seed-v1'], { revalidate: 60, tags: ['products'] })
+export const getShopSeed = unstable_cache(getShopSeedUncached, ['shop-seed-v1'], { revalidate: 300, tags: ['products'] })
+export const getFreeSeed = unstable_cache(getFreeSeedUncached, ['free-seed-v1'], { revalidate: 300, tags: ['products'] })
+export const getBeginnerSeed = unstable_cache(getBeginnerSeedUncached, ['beginner-seed-v1'], { revalidate: 300, tags: ['products'] })
 
 /** Active patterns whose title contains any of the given words, newest first (used by the animal and keychain hubs). */
 async function getProductsByTermsUncached(terms: string[], limit: number): Promise<Product[]> {

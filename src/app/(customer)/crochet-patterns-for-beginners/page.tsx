@@ -24,7 +24,7 @@ const DESCRIPTION =
 export const metadata: Metadata = buildMetadata({ title: TITLE, description: DESCRIPTION, path: PATH })
 
 /** Rebuild every five minutes so new beginner patterns appear without a deploy. */
-export const revalidate = 300
+export const revalidate = 900
 
 /** Dedicated, indexable landing page for "crochet patterns for beginners" (the ?level=beginner filter is not indexable). */
 export default async function BeginnersHubPage() {

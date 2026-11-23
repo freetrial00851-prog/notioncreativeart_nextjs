@@ -20,7 +20,7 @@ const GALLERY_LCP_SIZES = '(max-width: 1023px) 100vw, 600px'
 export const dynamicParams = true
 
 /** Revalidate product pages so newly listed patterns appear without a full redeploy. */
-export const revalidate = 60
+export const revalidate = 900
 
 /** Server-rendered product metadata — indexable without JavaScript execution. */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

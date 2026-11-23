@@ -7,7 +7,7 @@ import { ShopIndexPage, shopIndexMetadata } from '@/components/listing/ShopIndex
  * force-static makes useSearchParams() empty at build time, so the products are in the first HTML instead of a loading fallback.
  */
 export const dynamic = 'force-static'
-export const revalidate = 60
+export const revalidate = 600
 
 export function generateMetadata(): Metadata {
   return shopIndexMetadata({})

@@ -6,7 +6,7 @@ import { ANIMALS_HUB } from '@/content/pages/hubs'
 export const metadata: Metadata = buildMetadata({ title: ANIMALS_HUB.title, description: ANIMALS_HUB.description, path: ANIMALS_HUB.path })
 
 /** New patterns reach the hub within five minutes without a deploy. */
-export const revalidate = 300
+export const revalidate = 900
 
 export default function AmigurumiAnimalsPage() {
   return <ProductHub hub={ANIMALS_HUB} />

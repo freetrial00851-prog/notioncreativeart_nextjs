@@ -7,7 +7,7 @@ import { ANIMAL_SLUGS, getAnimalHub } from '@/content/pages/animals'
 type Props = { params: Promise<{ animal: string }> }
 
 /** New patterns reach these pages within five minutes without a deploy. */
-export const revalidate = 300
+export const revalidate = 900
 export const dynamicParams = false
 
 export function generateStaticParams() {
