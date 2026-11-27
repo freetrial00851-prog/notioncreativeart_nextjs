@@ -80,8 +80,8 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     optimizePackageImports: ['@supabase/supabase-js'],
-    // Put the (Tailwind) CSS inside the HTML instead of a blocking stylesheet request: faster first paint on phones.
-    inlineCss: true,
+    // inlineCss was removed: it copied the ~116 KB stylesheet three times into every page (style tag + two RSC copies),
+    // which made every ISR entry ~350 KB bigger and burned Vercel Fast Origin Transfer / ISR writes on the free plan.
   },
   /**
    * WordPress / WooCommerce cutover — 308 permanent redirects only where a

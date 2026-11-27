@@ -29,7 +29,23 @@ function listingRewrite(request: NextRequest): NextResponse | null {
   return NextResponse.rewrite(url, { request: { headers } })
 }
 
+/**
+ * Crawlers that bring no visitors but read the whole site again and again. Every page they open is built on a
+ * Vercel function and counts against the free Fast Origin Transfer allowance (10 GB a month), so they are refused here,
+ * before any page is built. Search engines (Google, Bing), Pinterest, social link previews and ChatGPT Search are not on this list.
+ */
+const BLOCKED_BOTS =
+  /(bytespider|petalbot|mj12bot|dotbot|dataforseobot|blexbot|amazonbot|semrushbot|ahrefsbot|gptbot|ccbot|claudebot|anthropic-ai|diffbot|imagesiftbot|omgilibot|barkrowler|seekportbot|serpstatbot|zoominfobot|megaindex|netcraftsurveyagent)/i
+
+function blockedBot(request: NextRequest): NextResponse | null {
+  const ua = request.headers.get('user-agent') ?? ''
+  if (!ua || !BLOCKED_BOTS.test(ua)) return null
+  return new NextResponse('Forbidden', { status: 403, headers: { 'Cache-Control': 'no-store' } })
+}
+
 export async function middleware(request: NextRequest) {
+  const bot = blockedBot(request)
+  if (bot) return bot
   const rewrite = listingRewrite(request)
   if (rewrite) return rewrite
   return updateSession(request)
