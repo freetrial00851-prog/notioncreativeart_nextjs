@@ -1,93 +1,42 @@
-'use client'
-
 import Link from 'next/link'
 
 type LogoProps = {
   variant?: 'full' | 'compact' | 'footer'
   className?: string
-  /** Force the white wordmark (e.g. over a dark background). */
+  /** White name, for dark backgrounds. */
   light?: boolean
 }
 
-/**
- * Brand lockup — violet “N.” mark, serif wordmark and a small tagline
- * (colourful landing page reference).
- */
+/** The mark: a white N stitched in one line on blue, with an apricot dot. */
+function Mark({ size }: { size: number | string }) {
+  return (
+    <svg viewBox="0 0 44 44" width={size} height={size} aria-hidden focusable="false" className="shrink-0">
+      <rect width="44" height="44" rx="13" fill="#2B3FA8" />
+      <path d="M14 31V15l15 15V14" fill="none" stroke="#fff" strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="35" cy="9.5" r="3.6" fill="#FFC48C" />
+    </svg>
+  )
+}
+
 export function Logo({ variant = 'full', className = '', light = false }: LogoProps) {
-  const compact = variant === 'compact'
   const onDark = variant === 'footer' || light
   return (
-    <Link
-      href="/"
-      className={`press inline-flex min-h-11 shrink-0 items-center gap-[11px] leading-none ${className}`}
-    >
-      <span
-        className={`grid shrink-0 place-items-center rounded-[12px] bg-violet font-heading font-semibold text-white ${
-          compact ? 'size-8 text-[18px]' : 'size-[38px] text-[21px] max-[380px]:size-8 max-[380px]:text-[18px]'
-        }`}
-        aria-hidden
-      >
-        N.
-      </span>
-      <span className="flex flex-col">
-        <span
-          className={`font-heading leading-none tracking-[-0.01em] ${onDark ? 'text-white' : 'text-ink'} ${
-            compact ? 'text-[18px]' : 'text-[20px] max-[380px]:text-[17px]'
-          }`}
-        >
-          NotionCreativeArt
-        </span>
-        {!compact && (
-          <span
-            className={`mt-1 text-[12px] font-semibold uppercase tracking-[0.22em] max-[420px]:hidden ${onDark ? 'text-white/70' : 'text-muted'}`}
-          >
-            Patterns for makers
-          </span>
-        )}
+    <Link href="/" aria-label="Notion Creative Art, home" className={`n-logo ${onDark ? 'text-white' : 'text-ink'} ${className}`}>
+      <Mark size={variant === 'compact' ? 38 : 44} />
+      <span aria-hidden>
+        Notion
+        <br />
+        Creative Art
       </span>
     </Link>
   )
 }
 
-/** Square “N” tile — kept for overlays / chat that need a mark without the wordmark. */
-export function LogoIcon({
-  size = 40,
-  onAccent = false,
-  className = '',
-}: {
-  size?: number
-  onAccent?: boolean
-  className?: string
-}) {
-  const tile = onAccent ? '#FCFBF8' : 'var(--color-primary)'
-  const letter = onAccent ? 'var(--color-primary)' : '#FCFBF8'
-  const dot = Math.max(5, Math.round(size * 0.175))
-  const inset = Math.max(3, Math.round(size * 0.1))
+/** The mark without the name, for overlays and the chat. */
+export function LogoIcon({ size = 40, className = '' }: { size?: number; onAccent?: boolean; className?: string }) {
   return (
-    <span
-      className={`relative shrink-0 flex items-center justify-center font-bold leading-none ${className}`}
-      style={{
-        width: size,
-        height: size,
-        background: tile,
-        color: letter,
-        borderRadius: '22%',
-        fontFamily: 'var(--font-logo)',
-        fontSize: Math.round(size * 0.45),
-      }}
-      aria-hidden
-    >
-      N
-      <span
-        className="absolute rounded-lg"
-        style={{
-          background: 'var(--color-logo-accent)',
-          width: dot,
-          height: dot,
-          top: inset,
-          right: inset,
-        }}
-      />
+    <span className={`inline-flex shrink-0 ${className}`} aria-hidden>
+      <Mark size={size} />
     </span>
   )
 }

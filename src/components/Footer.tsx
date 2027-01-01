@@ -29,26 +29,23 @@ const ACCOUNT = [
   { label: 'Lost your download?', to: '/resend-download' },
 ]
 
-const LINK =
-  'inline-flex min-h-11 items-center text-[13px] text-white/75 transition-colors hover:text-white md:min-h-9'
+const LINK = 'inline-flex min-h-11 items-center text-[1rem] text-[#D9DBE6] hover:underline md:min-h-10'
 
-/** Dark footer: brand + about, three link columns, small legal row. */
+/** Dark footer: brand, three link columns, small legal row. */
 export function Footer() {
   const year = new Date().getFullYear()
   return (
     <footer className="bg-footer text-white">
-      <div className="max-w-site mx-auto page-gutter pb-6 pt-12">
+      <div className="max-w-site mx-auto page-gutter pb-7 pt-14">
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 pb-10 md:grid-cols-[2fr_1fr_1fr_1fr] md:gap-9">
           <div className="col-span-2 md:col-span-1">
             <Logo variant="footer" />
-            <p className="mt-[18px] max-w-[260px] text-[13px] leading-[1.8] text-white/75">
-              Thoughtful digital patterns for curious makers. Find a project, make it your own, and enjoy every stitch along
-              the way.
-            </p>
-            <p className="mt-3 max-w-[260px] text-[13px] leading-[1.7] text-white/75">
-              Questions? <a href="mailto:patterns@notioncreativeart.com" className="font-semibold text-white underline underline-offset-4 hover:text-white/80">patterns@notioncreativeart.com</a>
-              <br />
-              We reply in 1 to 2 days.
+            <p className="mt-4 max-w-[26em] text-[#D9DBE6]">Crochet patterns for toys, clothes and home, as PDF downloads.</p>
+            <p className="mt-3 text-[#D9DBE6]">
+              Questions?{' '}
+              <a href="mailto:patterns@notioncreativeart.com" className="break-all text-white underline underline-offset-4 hover:no-underline">
+                patterns@notioncreativeart.com
+              </a>
             </p>
           </div>
           <FooterCol title="Explore" links={EXPLORE} />
@@ -56,10 +53,9 @@ export function Footer() {
           <FooterCol title="Your account" links={ACCOUNT} />
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-white/15 pt-5 text-[12px] text-white/70 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-3 border-t border-[#3A4058] pt-5 text-[1rem] text-[#D9DBE6] md:flex-row md:items-center md:justify-between">
           <span>© {year} Notion Creative Art. All rights reserved.</span>
-          <span className="hidden md:inline">Made for makers, with care.</span>
-          <span className="flex items-center gap-1">
+          <span className="flex flex-wrap items-center gap-x-1">
             <Link href="/privacy" className="inline-flex min-h-11 items-center px-1 hover:text-white md:min-h-0">
               Privacy
             </Link>
@@ -83,7 +79,7 @@ export function Footer() {
 function FooterCol({ title, links }: { title: string; links: { label: string; to: string }[] }) {
   return (
     <div>
-      <p className="mb-2 mt-1 text-[12px] font-bold uppercase tracking-[0.06em] text-white">{title}</p>
+      <p className="mb-1.5 font-heading text-[1.05rem] text-white">{title}</p>
       <ul>
         {links.map((l) => (
           <li key={l.to}>

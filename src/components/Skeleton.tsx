@@ -1,25 +1,19 @@
 /** Shared pulse skeleton building blocks — each variant mirrors its real content layout. */
 
-import { HOME_PRODUCT_GRID_CLASS } from '../lib/homeProductGrid'
-import { LISTING_PAGE_SIZE, LISTING_PRODUCT_GRID_CLASS } from '../lib/listingFilters'
+import { LISTING_PAGE_SIZE } from '../lib/listingFilters'
 
 function Bone({ className = '' }: { className?: string }) {
   return <div className={`skeleton-shimmer rounded ${className}`} />
 }
 
-/** Matches redesigned `ProductCard`: frameless square image + 2-line title + price/circle. */
+/** Matches `ProductCard`: square photo, name, level, price and button. */
 function ProductCardSkeleton() {
   return (
-    <div className="flex h-full flex-col" aria-hidden>
-      <Bone className="aspect-[3/4] w-full rounded-2xl" />
-      <div className="mt-1.5 flex flex-1 flex-col gap-1.5">
-        <Bone className="h-[2.6em] w-full rounded" />
-        <Bone className="h-3 w-20 rounded" />
-        <div className="mt-auto flex items-center justify-between gap-2 pt-0.5">
-          <Bone className="h-5 w-14 rounded" />
-          <Bone className="size-11 shrink-0 rounded-full" />
-        </div>
-      </div>
+    <div className="n-card" aria-hidden>
+      <Bone className="aspect-square w-full rounded-3xl" />
+      <Bone className="mt-3 h-5 w-3/4" />
+      <Bone className="mt-2 h-4 w-1/2" />
+      <Bone className="mt-3 h-11 w-full" />
     </div>
   )
 }
@@ -29,30 +23,30 @@ export type ProductGridVariant = 'featured' | 'newArrivals' | 'freePatterns' | '
 const PRODUCT_GRID: Record<ProductGridVariant, { className: string; itemClassName?: string; defaultCount: number }> = {
   // Home Featured / New Arrivals / Free — 2 / 3 / 4 / 5 column tiers
   featured: {
-    className: HOME_PRODUCT_GRID_CLASS,
+    className: 'n-grid',
     defaultCount: 6,
   },
   newArrivals: {
-    className: HOME_PRODUCT_GRID_CLASS,
+    className: 'n-grid',
     defaultCount: 6,
   },
   freePatterns: {
-    className: HOME_PRODUCT_GRID_CLASS,
+    className: 'n-grid',
     defaultCount: 6,
   },
   // Shop / category listing (PAGE_SIZE 12)
   shop: {
-    className: LISTING_PRODUCT_GRID_CLASS,
+    className: 'n-grid',
     defaultCount: LISTING_PAGE_SIZE,
   },
   // Search results — same column ladder + page size as Shop
   search: {
-    className: LISTING_PRODUCT_GRID_CLASS,
+    className: 'n-grid',
     defaultCount: LISTING_PAGE_SIZE,
   },
   // Wishlist / account grids
   wishlist: {
-    className: LISTING_PRODUCT_GRID_CLASS,
+    className: 'n-grid',
     defaultCount: 8,
   },
 }
@@ -221,57 +215,23 @@ export function DownloadsTableSkeleton({ rows = 4 }: { rows?: number }) {
   )
 }
 
-/** Full product detail page placeholder — mirrors gallery | info + purchase. */
+/** Product page placeholder: photo on the left, name and buttons on the right. */
 export function ProductDetailSkeleton() {
   return (
-    <div className="max-w-site w-full mx-auto px-5 md:px-10 lg:px-8 pt-5 md:pt-6 pb-10" aria-hidden>
-      <Bone className="h-4 w-16 mb-4 md:hidden" />
-      <Bone className="hidden md:block h-3 w-64 mb-6" />
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8 lg:gap-12">
-        <div>
-          <Bone className="aspect-[3/4] w-full rounded-[18px]" />
-          <div className="mt-3 flex justify-center gap-1.5 md:hidden">
-            <Bone className="h-[7px] w-6 rounded-full" />
-            {Array.from({ length: 3 }).map((_, i) => (
-              <Bone key={i} className="size-[7px] rounded-full" />
-            ))}
-          </div>
-          <div className="mt-3 hidden md:grid grid-cols-4 gap-3">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <Bone key={i} className="h-[86px] lg:h-[98px] rounded-[14px]" />
-            ))}
-          </div>
+    <div className="n-in" aria-hidden>
+      <Bone className="my-5 h-4 w-48" />
+      <div className="n-prod">
+        <span className="n-noths" />
+        <div className="n-gal">
+          <Bone className="aspect-square w-full rounded-3xl" />
         </div>
-        <div className="space-y-4 lg:pt-1">
-          <div className="flex gap-2">
-            <Bone className="h-7 w-20 rounded-full" />
-            <Bone className="h-7 w-24 rounded-full" />
-          </div>
+        <div className="n-buy space-y-4">
           <Bone className="h-10 w-4/5" />
-          <Bone className="h-4 w-40" />
-          <Bone className="h-9 w-36" />
           <Bone className="h-4 w-full" />
-          <Bone className="h-4 w-3/4" />
-          <div className="space-y-2.5 pt-1">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <Bone key={i} className="h-4 w-2/3" />
-            ))}
-          </div>
-          <Bone className="h-[52px] w-full rounded-full" />
-          <Bone className="h-[52px] w-full rounded-full" />
-          <Bone className="h-28 w-full rounded-[18px]" />
+          <Bone className="h-8 w-28" />
+          <Bone className="h-[52px] w-full" />
+          <Bone className="h-[52px] w-full" />
         </div>
-      </div>
-      <div className="mt-14 hidden md:flex gap-6 border-b border-line pb-3">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <Bone key={i} className="h-3 w-20" />
-        ))}
-      </div>
-      <div className="pt-8 space-y-3">
-        <Bone className="h-6 w-48 mb-2" />
-        <Bone className="h-4 w-full" />
-        <Bone className="h-4 w-full" />
-        <Bone className="h-4 w-4/5" />
       </div>
     </div>
   )

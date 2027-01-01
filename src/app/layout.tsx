@@ -1,44 +1,23 @@
 import type { Metadata, Viewport } from 'next'
-import { Fraunces, Nunito, Caveat } from 'next/font/google'
+import { Lexend, Nunito_Sans } from 'next/font/google'
 import Script from 'next/script'
 import './globals.css'
 import { Providers } from '@/components/Providers'
-import { RevealObserver } from '@/components/RevealObserver'
 import { jsonLdString } from '@/lib/jsonLd'
 import { getCheckoutProvider } from '@/lib/data/checkout'
 import { CheckoutProviderContext } from '@/lib/CheckoutProviderContext'
 import { SITE_NAME, SITE_URL, buildOrganizationJsonLd, buildWebSiteJsonLd } from '@/lib/seo'
 import { DEFAULT_HOMEPAGE_META_DESCRIPTION, getSiteSeoContext } from '@/lib/seoSettings'
 
-/**
- * Fraunces — a soft, slightly wonky "old-style" serif (Cooper/Recoleta family feel) for
- * headings, the wordmark and product names (`font-heading`). SOFT + WONK axes give the
- * rounded, hand-cut character; opsz tunes it for big vs small sizes.
- * Caveat — a neat handwritten face, used ONLY for tiny personal notes (`font-hand`).
- * Body/UI text uses Nunito (`font-body`). Fraunces is pinned to its sturdy text optical size in CSS
- * (`.font-heading`) so headings are wide and soft instead of tall and hairline-thin.
- */
-const fraunces = Fraunces({
+/** Lexend: headings, prices and the logo. Nunito Sans: everything else. */
+const lexend = Lexend({
   subsets: ['latin'],
-  // SOFT only: WONK and opsz stay at their defaults (opsz 14 is the sturdy text cut), which keeps the font file much smaller.
-  axes: ['SOFT'],
-  // No italic file: nothing on the storefront uses it, so visitors do not download it.
-  style: ['normal'],
-  variable: '--font-fraunces',
+  variable: '--font-lexend',
   display: 'swap',
 })
-// Body and UI text: a rounded, high x-height sans so the shop looks the same on every device.
-const nunito = Nunito({
+const nunitoSans = Nunito_Sans({
   subsets: ['latin'],
-  variable: '--font-nunito',
-  display: 'swap',
-})
-const caveat = Caveat({
-  subsets: ['latin'],
-  weight: ['500', '700'],
-  // Only used for tiny notes: not worth competing with the first paint for bandwidth.
-  preload: false,
-  variable: '--font-caveat',
+  variable: '--font-nunito-sans',
   display: 'swap',
 })
 
@@ -83,7 +62,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const siteJsonLd = buildWebSiteJsonLd()
 
   return (
-    <html lang="en" className={`${fraunces.variable} ${nunito.variable} ${caveat.variable}`}>
+    <html lang="en" className={`${lexend.variable} ${nunitoSans.variable}`}>
       <head>
         {/* SVG favicon (public/) — raster + apple-touch icons auto-wired from src/app/ */}
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -104,7 +83,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         />
       </head>
       <body className="font-body antialiased">
-        <RevealObserver />
         <CheckoutProviderContext initial={checkoutProvider}>
           <Providers>{children}</Providers>
         </CheckoutProviderContext>

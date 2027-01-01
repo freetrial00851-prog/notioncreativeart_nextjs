@@ -184,7 +184,7 @@ export function CartDrawer() {
               >
                 Continue shopping
               </button>
-              <p className="flex items-start gap-2 text-[12px] text-muted leading-relaxed">
+              <p className="flex items-start gap-2 text-[14px] text-muted leading-relaxed">
                 <MaterialIcon name="verified_user" size={15} color="var(--color-free)" className="mt-0.5 shrink-0" />
                 <span>
                   Secure checkout by {payProviderName}. {payProvider === 'paddle' ? 'No account needed: your download link appears right after payment.' : 'You will sign in or create a free account to get your downloads.'}{' '}
@@ -235,7 +235,7 @@ function CartLine({
         </Link>
         <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
           {product.skill_level && <LevelBadge level={product.skill_level} />}
-          <span className="text-[13px] text-muted md:text-[12px]">PDF · instant download</span>
+          <span className="text-[13px] text-muted md:text-[14px]">PDF · instant download</span>
         </div>
         <div className="mt-1 flex items-center justify-between gap-3">
           <button

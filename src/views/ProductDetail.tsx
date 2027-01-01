@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Image, { getImageProps } from 'next/image'
 import { useSwipeCarousel } from '../lib/useSwipeCarousel'
 import { track } from '../lib/track'
@@ -28,18 +28,17 @@ import { useReviewStatsMapForLists } from '../lib/useReviewStatsMap'
 import { PatternCard } from '../components/PatternCard'
 import { PatternGrid } from '../components/PatternGrid'
 import { ProductReviews } from '../components/ProductReviews'
-import { FaqAccordion, type FaqItem } from '../components/FaqAccordion'
+import type { FaqItem } from '../components/FaqAccordion'
 import { StarRating } from '../components/StarRating'
-import { MaterialIcon } from '../components/MaterialIcon'
-import { DownloadIcon, FavoriteIcon, ShareIcon } from '../components/icons'
-import { StatusBadge } from '../components/ui/Badge'
 import { ProductDetailSkeleton } from '../components/Skeleton'
-import { getStatusBadge, SKILL_PILL_STYLES, skillLevelTagLabel } from '../lib/productCardMeta'
+import { Fold } from '../components/Fold'
+import { NIcon, type NIconName } from '../components/NIcon'
+import { patternName, patternNameRest } from '../lib/patternName'
+import { getStatusBadge, skillLevelTagLabel } from '../lib/productCardMeta'
 import { profileDisplayName } from '../lib/profileName'
 import type { Product, ReviewStats } from '../lib/types'
 import { useCheckoutProvider } from '../lib/useCheckoutProvider'
 import { allProductsUsePaddle } from '../lib/paddle'
-import { SHOW_COMPARE_AT_PRICES } from '../lib/pricing'
 
 /**
  * Main gallery sizes — stable across SSR and hydration.
@@ -103,28 +102,37 @@ function formatDescription(text: string): DescriptionBlock[] {
   return blocks
 }
 
-function DescriptionBlocks({ text }: { text: string }) {
-  return (
-    <div className="max-w-[68ch] space-y-3">
-      {formatDescription(text).map((b, i) => {
-        if (b.type === 'heading') {
-          return <p key={i} className="text-[13px] font-semibold text-ink mt-5 first:mt-0">{b.content}</p>
-        }
-        if (b.type === 'check' || b.type === 'bullet') {
-          return <TickLine key={i}>{b.content}</TickLine>
-        }
-        if (b.type === 'warning') {
-          return (
-            <p key={i} className="flex items-start gap-2 text-[14px] text-muted leading-relaxed rounded-2xl border border-border bg-surface-warm px-4 py-3">
-              <MaterialIcon name="info" size={18} className="mt-0.5 shrink-0" />
-              <span>{b.content}</span>
-            </p>
-          )
-        }
-        return <p key={i} className="text-[15px] text-muted leading-relaxed">{b.content}</p>
-      })}
-    </div>
-  )
+function Blocks({ blocks }: { blocks: DescriptionBlock[] }) {
+  const out: ReactNode[] = []
+  let list: string[] = []
+  const flush = () => {
+    if (list.length) out.push(<ul key={out.length}>{list.map((t, i) => <li key={i}>{t}</li>)}</ul>)
+    list = []
+  }
+  for (const b of blocks) {
+    if (b.type === 'check' || b.type === 'bullet') {
+      list.push(b.content)
+      continue
+    }
+    flush()
+    out.push(b.type === 'warning' ? <p key={out.length}><b>{b.content}</b></p> : <p key={out.length}>{b.content}</p>)
+  }
+  flush()
+  return <>{out}</>
+}
+
+/** "WHAT YOU WILL MAKE" becomes "What you will make". PDF and UK keep their capitals. */
+const sentenceCase = (s: string) =>
+  (s.charAt(0) + s.slice(1).toLowerCase()).replace(/\b(pdf|uk)\b/gi, (w) => w.toUpperCase())
+
+/** The description split at its capital-letter headings, so each part can open on its own. */
+function descriptionSections(text: string): { heading: string; blocks: DescriptionBlock[] }[] {
+  const sections: { heading: string; blocks: DescriptionBlock[] }[] = [{ heading: '', blocks: [] }]
+  for (const b of formatDescription(text)) {
+    if (b.type === 'heading') sections.push({ heading: b.content, blocks: [] })
+    else sections[sections.length - 1].blocks.push(b)
+  }
+  return sections.filter((x) => x.blocks.length > 0)
 }
 
 const PDP_FAQ: FaqItem[] = [
@@ -151,7 +159,7 @@ const PDP_FAQ: FaqItem[] = [
     question: 'Which crochet terms does the pattern use?',
     answer: (
       <>
-        The Details tab on each listing states the terms used. If you usually crochet in UK terms, our guide to{' '}
+        Our patterns use US terms, and each listing says so under File and licence. If you usually crochet in UK terms, our guide to{' '}
         <Link href="/guides/crochet-abbreviations-us-vs-uk" className="font-semibold text-primary underline underline-offset-4">US and UK crochet terms</Link>{' '}
         explains how they differ.
       </>
@@ -173,51 +181,7 @@ const PDP_FAQ: FaqItem[] = [
   },
 ]
 
-function TickLine({ children }: { children: ReactNode }) {
-  return (
-    <p className="flex items-start gap-3 text-[15px] text-ink leading-snug">
-      <MaterialIcon name="check" size={18} color="var(--color-secondary)" className="mt-0.5 shrink-0" />
-      <span>{children}</span>
-    </p>
-  )
-}
-
-function TickList({ items }: { items: string[] }) {
-  if (items.length === 0) return null
-  return (
-    <ul className="space-y-2.5">
-      {items.map((line) => (
-        <li key={line}><TickLine>{line}</TickLine></li>
-      ))}
-    </ul>
-  )
-}
-
-function Chip({ children, style, className = '' }: { children: ReactNode; style?: CSSProperties; className?: string }) {
-  return (
-    <span
-      className={`inline-flex items-center rounded-lg px-3 py-1.5 text-[12px] font-semibold leading-none ${className}`}
-      style={style}
-    >
-      {children}
-    </span>
-  )
-}
-
-type Tab = 'description' | 'included' | 'materials' | 'skill' | 'details'
-
-const TABS: { key: Tab; label: string }[] = [
-  { key: 'description', label: 'Description' },
-  { key: 'included', label: "What's included" },
-  { key: 'materials', label: 'Materials' },
-  { key: 'skill', label: 'Skill level' },
-  { key: 'details', label: 'Details' },
-]
-
 type OwnedInfo = { purchaseDate: string | null; orderId: string | null; orderNumber: string | null }
-
-const ICON_BUTTON =
-  'inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-white text-ink shadow-sm transition-opacity hover:opacity-90'
 
 function formatPurchaseDate(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
@@ -227,15 +191,12 @@ export function ProductDetail({
   initialProduct = null,
   initialRelated,
   initialCategory = null,
-  hideOwnerCopyPlaceholders = false,
 }: {
   initialProduct?: Product | null
   /** Server-rendered related patterns, so the first HTML already links to other products. */
   initialRelated?: Product[]
   /** Server-resolved category, so the visible breadcrumb matches the BreadcrumbList markup. */
   initialCategory?: { id: string; name: string; slug: string } | null
-  /** Production: hide copy that still needs the owner's real text (support email, license note). */
-  hideOwnerCopyPlaceholders?: boolean
 }) {
   const params = useParams()
   const slug = typeof params?.slug === 'string' ? params.slug : undefined
@@ -287,10 +248,7 @@ export function ProductDetail({
     onPrev: () => setActiveImage((i) => (i - 1 + Math.max(imageCount, 1)) % Math.max(imageCount, 1)),
   })
   const [showStickyBar, setShowStickyBar] = useState(false)
-  const [activeTab, setActiveTab] = useState<Tab>('description')
-  const [openAccordion, setOpenAccordion] = useState<Tab | null>('description')
   const buyButtonRef = useRef<HTMLDivElement>(null)
-  const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({})
   const [ownedState, setOwnedState] = useState<{ userId: string; info: OwnedInfo | null } | null>(null)
   const [loading, setLoading] = useState(() => !seeded)
   const [downloadingFree, setDownloadingFree] = useState(false)
@@ -585,127 +543,22 @@ export function ProductDetail({
   const free = isFreeProduct(product)
   const mode: 'free' | 'owned' | 'paid' = free ? 'free' : owned ? 'owned' : 'paid'
   const inCart = isInCart(product.id)
-  const onSale = SHOW_COMPARE_AT_PRICES && !!(product.compare_at_price && product.compare_at_price > product.price && product.price > 0)
-  const savePercent = onSale ? Math.round((1 - product.price / product.compare_at_price!) * 100) : 0
   const statusBadge = getStatusBadge(product)
   const skillLabel = skillLevelTagLabel(product.skill_level)
   const shopLink = category ? `/shop/${category.slug}` : '/shop'
   const shortDescription = product.subtitle?.trim() || ''
   const hasReviews = reviewStats.reviewCount > 0
 
-  const pdfLine = product.pdf_pages ? `${product.pdf_pages}-page printable PDF pattern` : 'Printable PDF pattern'
-  const paidTicks = [
-    'Instant PDF download after payment',
-    ...(product.pdf_pages ? [`${product.pdf_pages}-page printable PDF pattern`] : []),
-    'Download link also sent to your email',
-  ]
-  const downloadTicks = [
-    pdfLine,
-    ...(product.materials?.trim() ? ['Materials list'] : []),
-  ]
-
   // "AT A GLANCE" bullets in the description become a facts table; the prose is shown without them.
   const { facts: patternFacts, body: descriptionBody } = splitPatternFacts(product.description)
 
-  const renderTabContent = (tab: Tab, opts?: { includeSectionHeading?: boolean }) => {
-    const includeHeading = opts?.includeSectionHeading !== false
-    if (tab === 'description') {
-      return product.description ? (
-        <div>
-          {includeHeading ? (
-            <h2 className="text-[18px] font-bold text-ink mb-3">About this pattern</h2>
-          ) : null}
-          {patternFacts.length > 0 ? (
-            <dl className="mb-5 max-w-[68ch] rounded-2xl border border-border bg-surface-warm divide-y divide-border text-[14px]" aria-label="Pattern facts">
-              {patternFacts.map((f, i) => (
-                <div key={`${f.label}-${i}`} className="flex flex-col gap-0.5 px-4 py-2.5 sm:flex-row sm:justify-between sm:gap-6">
-                  <dt className="text-muted shrink-0">{f.label}</dt>
-                  <dd className="text-ink sm:text-right min-w-0">{f.value}</dd>
-                </div>
-              ))}
-            </dl>
-          ) : null}
-          <DescriptionBlocks text={descriptionBody} />
-        </div>
-      ) : (
-        <p className="text-[15px] text-muted leading-relaxed">No description yet.</p>
-      )
-    }
-    if (tab === 'included') {
-      return (
-        <TickList
-          items={[
-            product.pdf_filename ? `PDF pattern file: ${product.pdf_filename}` : 'PDF pattern file (instant download)',
-            ...(product.pdf_pages ? [`${product.pdf_pages} printable pages`] : []),
-            ...(skillLabel ? [`Written for ${skillLabel.toLowerCase()} makers`] : []),
-            ...(product.materials?.trim() ? ['Materials list'] : []),
-            ...(product.is_bundle && product.bundle_includes?.length
-              ? product.bundle_includes.map((item) => `Includes: ${item}`)
-              : []),
-          ]}
-        />
-      )
-    }
-    if (tab === 'materials') {
-      return product.materials ? (
-        <ul className="text-[15px] text-ink space-y-2 list-disc pl-5 max-w-xl">
-          {product.materials.split('\n').filter(Boolean).map((line, i) => <li key={i}>{line}</li>)}
-        </ul>
-      ) : (
-        <p className="text-[15px] text-muted leading-relaxed">No materials list added for this pattern yet.</p>
-      )
-    }
-    if (tab === 'skill') {
-      return (
-        <div className="max-w-xl text-[15px] text-muted leading-relaxed">
-          {skillLabel ? (
-            <p>
-              This pattern is designed for a <span className="text-ink font-semibold capitalize">{product.skill_level}</span> skill level
-              {product.skill_level === 'beginner' ? ', with clear steps and photos so you can follow along with confidence.' : '.'}
-            </p>
-          ) : (
-            <p>Skill level has not been set for this pattern yet.</p>
-          )}
-        </div>
-      )
-    }
-    const detailRows: [string, ReactNode][] = [
-      ['Craft type', 'Crochet'],
-      ...(skillLabel ? [['Skill level', <span key="s" className="capitalize">{product.skill_level}</span>] as [string, ReactNode]] : []),
-      ...(product.materials?.trim()
-        ? [['Yarn and hook size', <span key="m" className="whitespace-pre-line">{product.materials.trim()}</span>] as [string, ReactNode]]
-        : []),
-      ['Language and terms', 'English (US crochet terms)'],
-      ['Format', 'PDF (printable)'],
-      ...(product.pdf_filename ? [['File', <span key="f" className="break-all">{product.pdf_filename}</span>] as [string, ReactNode]] : []),
-      ...(product.pdf_pages ? [['Pages', String(product.pdf_pages)] as [string, ReactNode]] : []),
-      ['Delivery', 'Instant download'],
-    ]
-    return (
-      <dl className="max-w-md rounded-2xl border border-border bg-surface-warm divide-y divide-border text-[14px]">
-        {detailRows.map(([label, value]) => (
-          <div key={label} className="flex justify-between gap-6 px-5 py-3">
-            <dt className="text-muted shrink-0">{label}</dt>
-            <dd className="text-ink text-right min-w-0">{value}</dd>
-          </div>
-        ))}
-      </dl>
-    )
-  }
-
-  const onTabKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
-    const idx = TABS.findIndex((t) => t.key === activeTab)
-    let next = -1
-    if (e.key === 'ArrowRight') next = (idx + 1) % TABS.length
-    else if (e.key === 'ArrowLeft') next = (idx - 1 + TABS.length) % TABS.length
-    else if (e.key === 'Home') next = 0
-    else if (e.key === 'End') next = TABS.length - 1
-    if (next < 0) return
-    e.preventDefault()
-    const key = TABS[next].key
-    setActiveTab(key)
-    tabRefs.current[key]?.focus()
-  }
+  const sections = descriptionSections(descriptionBody)
+  const isAbout = (h: string) => h === '' || /WHAT YOU (?:WILL|'LL) MAKE|ABOUT/.test(h)
+  const about = sections.filter((x) => isAbout(x.heading))
+  const materialLines = (product.materials ?? '').split('\n').map((l) => l.trim()).filter(Boolean)
+  const otherSections = sections.filter((x) => !isAbout(x.heading) && !(materialLines.length > 0 && /YOU(?:'LL| WILL)? NEED|MATERIALS/.test(x.heading)))
+  const hook = `${product.materials ?? ''}\n${product.description ?? ''}`.match(/\d(?:\.\d+)?(?:\s?[–-]\s?\d(?:\.\d+)?)?\s?mm(?=[^\n]{0,14}hook)/i)?.[0]
+  const name = patternName(product.title)
 
   const goPrev = () => swipeGo(-1)
   const goNext = () => swipeGo(1)
@@ -721,39 +574,17 @@ export function ProductDetail({
   const relatedIds = new Set(relatedShown.map((p) => p.id))
   const alsoBoughtShown = alsoBought.filter((p) => !relatedIds.has(p.id)).slice(0, 4)
 
-  const priceBlock = mode === 'free' ? (
-    <p className="text-[32px] md:text-[40px] font-bold leading-none text-ink">Free</p>
-  ) : mode === 'paid' && product.price > 0 ? (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <p className={`text-[32px] md:text-[40px] font-bold leading-none ${onSale ? 'text-deal' : 'text-primary'}`}>${product.price.toFixed(2)}</p>
-      {onSale && (
-        <>
-          <p className="text-[22px] font-medium text-sale line-through">
-            <span className="sr-only">Was </span>${product.compare_at_price!.toFixed(2)}
-          </p>
-          <span className="inline-flex items-center rounded-lg bg-sale/10 px-2.5 py-1 text-[12px] font-bold text-sale">
-            Save {savePercent}%
-          </span>
-        </>
-      )}
-    </div>
-  ) : null
-
-  const primaryButtonClass =
-    'inline-flex w-full min-h-11 items-center justify-center gap-2 rounded-md bg-primary px-6 text-[15px] font-semibold text-primary-contrast transition-colors hover:bg-primary-hover disabled:opacity-60'
-  const secondaryButtonClass =
-    'inline-flex w-full min-h-11 items-center justify-center gap-2 rounded-md border-[1.5px] border-primary bg-white px-6 text-[15px] font-semibold text-primary transition-colors hover:bg-primary-soft disabled:opacity-60'
-
-  const soldOutPill = (
-    <div>
-      <div className="flex min-h-11 w-full items-center justify-center rounded-lg border border-border text-[14px] font-semibold text-muted">
-        Currently unavailable
-      </div>
-      <p className="mt-2 text-[14px] text-muted">Save it to your wishlist, or look at similar patterns.</p>
-      <Link href={shopLink} className="inline-flex min-h-11 items-center text-[15px] font-semibold text-primary hover:underline">
-        Browse similar patterns →
-      </Link>
-    </div>
+  const guideLinks = getProductGuideLinks({ title: product.title, categorySlug: category?.slug, skillLevel: product.skill_level }).slice(0, 3)
+  const heart = (
+    <button
+      type="button"
+      onClick={toggleWishlist}
+      aria-label={inWishlist ? 'Remove from saved patterns' : 'Save this pattern'}
+      aria-pressed={inWishlist}
+      className="n-heart"
+    >
+      <NIcon name="heart" />
+    </button>
   )
 
   return (
@@ -761,41 +592,40 @@ export function ProductDetail({
       {lightboxOpen && images.length > 0 && (
         <GalleryLightbox images={images} alts={product.image_alts} startIndex={activeImage} title={product.title} onClose={() => setLightboxOpen(false)} />
       )}
-      {/* Hero: gallery + buy box */}
-      <section className="max-w-site w-full mx-auto page-gutter pt-4 md:pt-5 pb-8 md:pb-10">
-        <Link
-          href={shopLink}
-          className="md:hidden -ml-2 mb-3 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-[15px] font-medium text-muted hover:text-ink"
-        >
-          <MaterialIcon name="chevron_left" size={20} />
-          {category ? category.name : 'Shop'}
-        </Link>
-        <nav aria-label="Breadcrumb" className="hidden md:block mb-6">
-          <ol className="flex flex-wrap items-center gap-1.5 text-[13px] text-muted">
-            <li><Link href="/" className="hover:text-ink">Home</Link></li>
-            <li aria-hidden>›</li>
-            <li><Link href="/shop" className="hover:text-ink">Shop</Link></li>
-            {category && (
-              <>
-                <li aria-hidden>›</li>
-                <li><Link href={shopLink} prefetch className="hover:text-ink">{category.name}</Link></li>
-              </>
-            )}
-            <li aria-hidden>›</li>
-            <li aria-current="page" className="font-semibold text-ink truncate max-w-[320px]">{product.title}</li>
-          </ol>
+      <div className="n-in">
+        <nav className="n-crumb" aria-label="Breadcrumb">
+          <Link href="/">Home</Link>
+          <span aria-hidden>›</span>
+          <Link href="/shop">All patterns</Link>
+          {category && (
+            <>
+              <span aria-hidden>›</span>
+              <Link href={shopLink} prefetch>{category.name}</Link>
+            </>
+          )}
         </nav>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8 lg:gap-12 items-start">
-          {/* Gallery */}
-          <div className="min-w-0">
+        <div className="n-prod">
+          {images.length > 1 ? (
+            <div className="n-ths" role="group" aria-label="Photos">
+              {images.map((img, i) => (
+                <button key={`${img}-${i}`} type="button" onClick={() => setActiveImage(i)} aria-label={`Show photo ${i + 1}`} aria-pressed={i === activeImage}>
+                  <Image src={deriveVariantUrl(img, 'thumb')} alt="" width={160} height={160} sizes="82px" />
+                </button>
+              ))}
+            </div>
+          ) : (
+            <span className="n-noths" />
+          )}
+
+          <div className="n-gal">
             <div
-              className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-surface-warm select-none"
+              className="n-bigp select-none"
               ref={swipeContainerRef}
               style={{ touchAction: 'pan-y pinch-zoom' }}
               role="region"
               aria-roledescription="carousel"
-              aria-label={`${product.title} photos`}
+              aria-label={`${name} photos`}
               {...swipeHandlers}
             >
               <div ref={swipeSlideRef} className="absolute inset-0 will-change-transform">
@@ -807,10 +637,9 @@ export function ProductDetail({
                         alt={off === 0 ? productImageAlt(product, idx) : ''}
                         aria-hidden={off !== 0 || undefined}
                         fill
-                        priority={idx === 0 && off === 0}
                         // Only the shown photo is high priority; the neighbours load too, but behind it, so they do not slow the main photo.
                         fetchPriority={off === 0 ? (idx === 0 ? 'high' : 'auto') : 'low'}
-                        loading={idx === 0 && off === 0 ? undefined : 'eager'}
+                        loading="eager"
                         decoding="async"
                         sizes={GALLERY_LCP_SIZES}
                         className="object-cover pointer-events-none select-none"
@@ -819,452 +648,242 @@ export function ProductDetail({
                     </div>
                   ))
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center text-muted text-sm">No image yet</div>
+                  <p className="grid h-full place-items-center text-muted">No photo yet</p>
                 )}
               </div>
-
-              {statusBadge && (
-                <div className="pointer-events-none absolute left-3 top-3 z-10 md:left-4 md:top-4">
-                  <StatusBadge status={statusBadge} />
-                </div>
+              {statusBadge && statusBadge !== 'featured' && (
+                <span className="n-badge z-10">{statusBadge === 'sold_out' ? 'Sold out' : statusBadge === 'new' ? 'New' : 'Sale'}</span>
               )}
-
-              <button
-                type="button"
-                onClick={toggleWishlist}
-                aria-label={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
-                aria-pressed={inWishlist}
-                className={`absolute right-3 top-3 z-10 md:right-4 md:top-4 ${ICON_BUTTON}`}
-              >
-                <FavoriteIcon size={20} filled={inWishlist} color={inWishlist ? 'var(--color-sale)' : 'currentColor'} />
-              </button>
-
+              {heart}
               {images.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setLightboxOpen(true)}
-                  aria-label="View photo larger"
-                  title="View larger"
-                  className={`absolute right-3 top-[68px] z-10 md:right-4 md:top-[72px] ${ICON_BUTTON}`}
-                >
-                  <MaterialIcon name="zoom_in" size={22} />
+                <button type="button" onClick={() => setLightboxOpen(true)} aria-label="View photo larger" className="n-round right-3 bottom-3">
+                  <NIcon name="search" />
                 </button>
               )}
-
               {images.length > 1 && (
                 <>
-                  <button
-                    type="button"
-                    onClick={(e) => { e.stopPropagation(); goPrev() }}
-                    aria-label="Previous image"
-                    className={`absolute left-3 top-1/2 z-10 -translate-y-1/2 md:left-4 ${ICON_BUTTON}`}
-                  >
-                    <MaterialIcon name="chevron_left" size={24} />
+                  <button type="button" onClick={(e) => { e.stopPropagation(); goPrev() }} aria-label="Previous photo" className="n-round left-3 top-1/2 -translate-y-1/2">
+                    <NIcon name="right" className="rotate-180" />
                   </button>
-                  <button
-                    type="button"
-                    onClick={(e) => { e.stopPropagation(); goNext() }}
-                    aria-label="Next image"
-                    className={`absolute right-3 top-1/2 z-10 -translate-y-1/2 md:right-4 ${ICON_BUTTON}`}
-                  >
-                    <MaterialIcon name="chevron_right" size={24} />
+                  <button type="button" onClick={(e) => { e.stopPropagation(); goNext() }} aria-label="Next photo" className="n-round right-3 top-1/2 -translate-y-1/2">
+                    <NIcon name="right" />
                   </button>
                 </>
               )}
             </div>
-
-            {images.length > 1 && (
-              <>
-                {/* Mobile: position dots (decorative — arrows + swipe navigate) */}
-                <div className="md:hidden mt-3 flex items-center justify-center gap-1.5" aria-hidden>
-                  {images.map((img, i) => (
-                    <span
-                      key={`${img}-${i}`}
-                      className={`h-[7px] rounded-lg transition-[width,background-color] duration-150 ${i === activeImage ? 'w-6 bg-primary' : 'w-[7px] bg-border'}`}
-                    />
-                  ))}
-                </div>
-                <p className="sr-only" aria-live="polite">Image {activeImage + 1} of {images.length}</p>
-
-                {/* Tablet + laptop: thumbnails */}
-                <div className="hidden md:flex mt-3 gap-3 overflow-x-auto py-0.5" style={{ scrollbarWidth: 'none' }}>
-                  {images.map((img, i) => (
-                    <button
-                      key={`${img}-${i}`}
-                      type="button"
-                      onClick={() => setActiveImage(i)}
-                      aria-label={`Show image ${i + 1}`}
-                      aria-current={i === activeImage ? 'true' : undefined}
-                      className={`relative aspect-[3/4] shrink-0 basis-[calc((100%-36px)/4)] overflow-hidden rounded-lg bg-surface transition-colors ${i === activeImage ? 'border-2 border-primary' : 'border border-border hover:border-muted-light'}`}
-                    >
-                      <Image
-                        src={deriveVariantUrl(img, 'thumb')}
-                        alt={productImageAlt(product, i)}
-                        fill
-                        sizes="(max-width: 1023px) 25vw, 140px"
-                        className="object-cover"
-                      />
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-            <p className="mt-3 text-[13px] leading-snug text-muted">
+            <p className="sr-only" aria-live="polite">Photo {activeImage + 1} of {images.length}</p>
+            <p className="n-soft mt-3">
               Photos are AI-generated illustrations of the finished design. Your piece may vary slightly with your yarn and tension.
             </p>
           </div>
 
-          {/* Buy box */}
-          <div className="min-w-0">
-            <div className="flex flex-wrap gap-2 mb-3">
-              {skillLabel && product.skill_level && (
-                <Chip style={SKILL_PILL_STYLES[product.skill_level]}>{skillLabel}</Chip>
-              )}
-              {category && <Chip className="border border-border bg-surface-warm text-muted">{category.name}</Chip>}
-              {product.is_bundle && <Chip className="border border-border bg-surface-warm text-muted">Bundle</Chip>}
-            </div>
-
-            <div className="flex items-start justify-between gap-4 mb-3">
-              <h1 className="type-h1 text-ink break-words min-w-0">
-                {product.title}
-              </h1>
-              <button
-                type="button"
-                onClick={shareListing}
-                aria-label="Share this pattern"
-                className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-border bg-white text-ink transition-colors hover:bg-surface-warm md:mt-1"
-              >
-                <ShareIcon size={18} />
-              </button>
-            </div>
+          <div className="n-buy min-w-0">
+            <h1>
+              {name} <small>{patternNameRest(product.title)}</small>
+            </h1>
 
             {hasReviews && (
-              <div className="mb-4 flex flex-wrap items-center gap-2 text-[14px]">
+              <p className="mt-3 flex flex-wrap items-center gap-2">
                 <StarRating value={reviewStats.averageRating} size={18} />
-                <span className="font-bold text-ink tabular-nums">{reviewStats.averageRating.toFixed(1)}</span>
-                <a href="#reviews" className="text-primary underline underline-offset-2 hover:text-primary-hover">
-                  ({reviewStats.reviewCount} review{reviewStats.reviewCount === 1 ? '' : 's'})
+                <b className="tabular-nums">{reviewStats.averageRating.toFixed(1)}</b>
+                <a href="#reviews" className="text-primary underline underline-offset-4 hover:no-underline">
+                  {reviewStats.reviewCount} review{reviewStats.reviewCount === 1 ? '' : 's'}
                 </a>
-              </div>
+              </p>
             )}
 
-            {mode === 'owned' && (
-              <div className="mb-4 flex items-start gap-3 rounded-2xl border border-border bg-success-bg px-4 py-4 md:px-5">
-                <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-free text-white" aria-hidden>
-                  <MaterialIcon name="check" size={20} />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-[16px] font-bold text-free">You own this pattern</p>
-                  {(ownedInfo?.purchaseDate || ownedInfo?.orderNumber) && (
-                    <p className="text-[14px] text-muted">
-                      {ownedInfo?.purchaseDate && <>Bought {formatPurchaseDate(ownedInfo.purchaseDate)}</>}
-                      {ownedInfo?.purchaseDate && ownedInfo?.orderNumber && ' · '}
-                      {ownedInfo?.orderNumber && <>Order #{ownedInfo.orderNumber}</>}
-                    </p>
-                  )}
-                </div>
-              </div>
+            {mode === 'owned' ? (
+              <p className="my-5">
+                <b className="block font-heading text-[1.35rem] text-free">You own this pattern</b>
+                {ownedInfo?.purchaseDate && <>Bought {formatPurchaseDate(ownedInfo.purchaseDate)}. </>}
+                {ownedInfo?.orderNumber && <>Order #{ownedInfo.orderNumber}</>}
+              </p>
+            ) : (
+              <p className={`n-pr ${mode === 'free' ? 'n-fr' : ''}`}>{mode === 'free' ? 'Free' : `$${product.price.toFixed(2)}`}</p>
             )}
-
-            {priceBlock && <div className="mb-4">{priceBlock}</div>}
-
-            {shortDescription && (
-              <p className="mb-4 text-[15px] leading-relaxed text-muted">{shortDescription}</p>
-            )}
-
-            {mode === 'paid' && <div className="mb-6"><TickList items={paidTicks} /></div>}
 
             <div ref={buyButtonRef}>
-              {mode === 'paid' && (
-                product.sold_out ? soldOutPill : (
-                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-1">
-                    <button
-                      type="button"
-                      onClick={handleBuy}
-                      disabled={buying}
-                      aria-busy={buying || undefined}
-                      className={primaryButtonClass}
-                    >
-                      {buying ? 'Opening checkout…' : `Buy now · $${product.price.toFixed(2)}`}
+              {mode === 'paid' &&
+                (product.sold_out ? (
+                  <p className="mb-6">
+                    <b>Not available right now.</b> Save it for later, or{' '}
+                    <Link href={shopLink} className="text-primary underline underline-offset-4">see similar patterns</Link>.
+                  </p>
+                ) : (
+                  <>
+                    <button type="button" onClick={handleBuy} disabled={buying} aria-busy={buying || undefined} className="n-btn">
+                      {buying ? 'Opening checkout…' : 'Buy now'}
                     </button>
                     {inCart ? (
-                      <Link href="/cart" className={secondaryButtonClass}>
-                        <span className="animate-pop inline-flex"><MaterialIcon name="check" size={20} /></span>
-                        In cart, view cart
-                      </Link>
+                      <Link href="/cart" className="n-btn n-o">In cart, view cart</Link>
                     ) : (
-                      <button type="button" onClick={toggleCart} onPointerEnter={preloadCartDrawer} onFocus={preloadCartDrawer} className={secondaryButtonClass}>
+                      <button type="button" onClick={toggleCart} onPointerEnter={preloadCartDrawer} onFocus={preloadCartDrawer} className="n-btn n-o">
                         Add to cart
                       </button>
                     )}
-                    <p className="flex items-center justify-center gap-1.5 text-[13px] text-muted md:col-span-2 lg:col-span-1">
-                      <MaterialIcon name="verified_user" size={16} color="var(--color-free)" />
-                      Instant PDF download. {payProvider === 'paddle' ? 'No account needed.' : 'Free account required.'}
+                    <p className="n-nb">
+                      Instant PDF. {payProvider === 'paddle' ? 'No account needed.' : 'Free account required.'} 14-day refund.
                     </p>
-                  </div>
-                )
-              )}
+                  </>
+                ))}
 
               {mode === 'owned' && (
-                <div className="space-y-3">
-                  <button
-                    type="button"
-                    onClick={handleOwnedDownload}
-                    disabled={downloadingOwned}
-                    aria-busy={downloadingOwned || undefined}
-                    className={primaryButtonClass}
-                  >
-                    <DownloadIcon size={20} />
-                    Download PDF
+                <>
+                  <button type="button" onClick={handleOwnedDownload} disabled={downloadingOwned} aria-busy={downloadingOwned || undefined} className="n-btn">
+                    <NIcon name="download" /> Download PDF
                   </button>
-                  <div className="grid grid-cols-2 gap-3">
-                    {ownedInfo?.orderId ? (
-                      <Link href={`/account/orders/${ownedInfo.orderId}`} className={`${secondaryButtonClass} min-h-12`}>
-                        View order
-                      </Link>
-                    ) : (
-                      <Link href="/account/downloads" className={`${secondaryButtonClass} min-h-12`}>
-                        My downloads
-                      </Link>
-                    )}
-                    <button
-                      type="button"
-                      onClick={openReviewForm}
-                      className="inline-flex min-h-12 items-center justify-center rounded-lg px-4 text-[15px] font-semibold text-primary hover:underline"
-                    >
-                      Leave a review
-                    </button>
+                  <div className="mb-5 flex flex-wrap gap-x-6">
+                    <Link href={ownedInfo?.orderId ? `/account/orders/${ownedInfo.orderId}` : '/account/downloads'} className="n-more">
+                      {ownedInfo?.orderId ? 'View order' : 'My downloads'}
+                    </Link>
+                    <button type="button" onClick={openReviewForm} className="n-more">Leave a review</button>
                   </div>
-                </div>
+                </>
               )}
 
               {mode === 'free' && (
-                <div>
-                  <button
-                    type="button"
-                    onClick={handleBuy}
-                    disabled={downloadingFree}
-                    aria-busy={downloadingFree || undefined}
-                    className={primaryButtonClass}
-                  >
-                    <DownloadIcon size={20} />
-                    Download free PDF
+                <>
+                  <button type="button" onClick={handleBuy} disabled={downloadingFree} aria-busy={downloadingFree || undefined} className="n-btn">
+                    <NIcon name="download" /> {downloadingFree ? 'Preparing…' : 'Download free PDF'}
                   </button>
-                  <p className="mt-3 flex items-center justify-center gap-1.5 text-[13px] text-muted">
-                    <MaterialIcon name="verified_user" size={16} color="var(--color-secondary)" />
-                    No account needed. Instant PDF download.
-                  </p>
-                </div>
+                  <button type="button" onClick={toggleWishlist} aria-pressed={inWishlist} className="n-btn n-o">
+                    {inWishlist ? 'Saved' : 'Save for later'}
+                  </button>
+                  <p className="n-nb">The full PDF. No account and no card.</p>
+                </>
               )}
             </div>
 
-            {mode === 'paid' && !product.sold_out && (
-              <div className="mt-5 flex items-start gap-3 rounded-2xl border border-border bg-surface-warm px-4 py-4 md:px-5">
-                <MaterialIcon name="verified_user" size={20} color="var(--color-primary)" className="mt-0.5 shrink-0" />
-                <div className="min-w-0 text-[14px]">
-                  <p className="font-bold text-ink">Secure checkout by {payProviderName}</p>
-                  <p className="mt-1 leading-relaxed text-muted">
+            <dl className="n-spec">
+              <Spec icon="page" label="Print it or use your phone">{product.pdf_pages ? `${product.pdf_pages}-page PDF` : 'PDF pattern'}</Spec>
+              {hook ? (
+                <Spec icon="hook" label="Or the size that suits your yarn">{hook} hook</Spec>
+              ) : (
+                <Spec icon="download" label="Nothing is posted">Instant download</Spec>
+              )}
+              {skillLabel && <Spec icon="level" label="Skill level">{skillLabel}</Spec>}
+              <Spec icon="user" label="If you get stuck">Email help</Spec>
+            </dl>
+
+            <div className="n-folds">
+              {(shortDescription || about.length > 0 || patternFacts.length > 0) && (
+                <Fold title="About this pattern" open>
+                  {shortDescription && <p>{shortDescription}</p>}
+                  {about.map((x, i) => <Blocks key={i} blocks={x.blocks} />)}
+                  {patternFacts.length > 0 && (
+                    <dl className="n-rows">
+                      {patternFacts.map((f, i) => (
+                        <div key={`${f.label}-${i}`}>
+                          <dt>{f.label}</dt>
+                          <dd>{f.value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                </Fold>
+              )}
+              {materialLines.length > 0 && (
+                <Fold title="What you need">
+                  <ul>{materialLines.map((l, i) => <li key={i}>{l}</li>)}</ul>
+                </Fold>
+              )}
+              {product.is_bundle && !!product.bundle_includes?.length && (
+                <Fold title="In this bundle">
+                  <ul>{product.bundle_includes.map((l, i) => <li key={i}>{l}</li>)}</ul>
+                </Fold>
+              )}
+              {otherSections.map((x, i) => (
+                <Fold key={i} title={sentenceCase(x.heading)}>
+                  <Blocks blocks={x.blocks} />
+                </Fold>
+              ))}
+              <Fold title="File and licence">
+                <p>
+                  A printable PDF in English, with US crochet terms{product.pdf_filename ? <> (<span className="break-all">{product.pdf_filename}</span>)</> : null}.
+                </p>
+                <p>
+                  You may make and sell finished items from this pattern. Please do not resell, redistribute or share the pattern file or any copy of it.{' '}
+                  <Link href="/terms">Read the full terms</Link>
+                </p>
+              </Fold>
+              {mode === 'paid' && !product.sold_out && (
+                <Fold title="Payment and refunds">
+                  <p>
+                    Secure checkout by {payProviderName}.{' '}
                     {payProvider === 'paddle'
                       ? 'Your download link appears right after payment and is emailed to you.'
                       : 'You will sign in or create a free account at checkout, so your PDF is saved to your downloads.'}
                   </p>
-                  <p className="mt-2 leading-relaxed text-muted">
-                    Digital download; any sales tax or VAT is calculated at checkout. Listing photos are AI-generated, so your finished piece may vary slightly. If something goes wrong with your order, contact us within 14 days and we&apos;ll make it right.
+                  <p>
+                    Any sales tax or VAT is calculated at checkout. If something goes wrong with your order, contact us within 14 days and we&apos;ll make it right.{' '}
+                    <Link href="/refund-policy">Refund policy</Link>
                   </p>
-                  <Link
-                    href="/refund-policy"
-                    className="mt-2 inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-2 hover:text-primary-hover md:min-h-0 md:mt-3"
-                  >
-                    Refund policy
-                  </Link>
                   {payProvider === 'paddle' && (
-                    <p className="mt-2 text-[13px] leading-relaxed text-muted">
+                    <p>
                       Payments are processed by Paddle.com Market Limited, our merchant of record. See{' '}
-                      <a href="https://www.paddle.com/legal/checkout-buyer-terms" target="_blank" rel="noopener noreferrer" className="underline">Paddle&apos;s Checkout Buyer Terms</a>.
+                      <a href="https://www.paddle.com/legal/checkout-buyer-terms" target="_blank" rel="noopener noreferrer">Paddle&apos;s Checkout Buyer Terms</a>.
                     </p>
                   )}
-                </div>
-              </div>
-            )}
-
-            {(mode === 'owned' || mode === 'free') && (
-              <div className="mt-6">
-                <h2 className="mb-3 text-[16px] font-bold text-ink">
-                  {mode === 'owned' ? 'In your download' : 'What you get'}
-                </h2>
-                <TickList items={downloadTicks} />
-              </div>
-            )}
-
-            {mode === 'owned' && !hideOwnerCopyPlaceholders && (
-              <p className="mt-5 rounded-2xl border border-border bg-surface-warm px-5 py-4 text-[14px] leading-relaxed text-muted">
-                {/* TODO(owner): real support email */}
-                Can not open the file? Write to <span className="text-primary underline">[SUPPORT EMAIL]</span> and we will fix it.
-              </p>
-            )}
-
-            {mode === 'free' && (
-              <div className="mt-5 rounded-2xl border border-border bg-surface-warm px-5 py-4">
-                <p className="text-[16px] font-bold text-ink">Like this pattern?</p>
-                <p className="mt-1 text-[14px] leading-relaxed text-muted">
-                  Explore more patterns at the same level, with photos and full instructions.
-                </p>
-                <Link
-                  href={product.skill_level ? `/shop?level=${product.skill_level}` : '/shop'}
-                  className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-[15px] font-bold text-primary hover:underline"
-                >
-                  {skillLabel ? `Shop ${skillLabel} patterns` : 'Shop all patterns'}
-                  <span aria-hidden>→</span>
-                </Link>
-              </div>
-            )}
-
-            <div className="mt-5 flex items-start gap-3 rounded-2xl border border-border bg-surface-warm px-4 py-4 md:px-5">
-              <MaterialIcon name="description" size={20} color="var(--color-primary)" className="mt-0.5 shrink-0" />
-              <div className="min-w-0 text-[14px]">
-                <p className="font-bold text-ink">Licence</p>
-                <p className="mt-1 leading-relaxed text-muted">
-                  You may make and sell finished items from this pattern. Please do not resell, redistribute or share the pattern file or any copy of it.
-                </p>
-                <Link
-                  href="/terms"
-                  className="mt-2 inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-2 hover:text-primary-hover md:min-h-0"
-                >
-                  Read the full terms
-                </Link>
-              </div>
+                </Fold>
+              )}
             </div>
+            <button type="button" onClick={shareListing} className="n-more mt-2">Share this pattern</button>
           </div>
         </div>
-      </section>
+      </div>
 
-      {/* Tabs (tablet + laptop) / accordion (mobile) */}
-      <section className="border-t border-border bg-surface">
-        <div className="max-w-site w-full mx-auto page-gutter py-4 md:py-8">
-          <div role="tablist" aria-label="Pattern information" className="hidden md:flex gap-8 border-b border-border overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
-            {TABS.map((t) => {
-              const selected = activeTab === t.key
-              return (
-                <button
-                  key={t.key}
-                  ref={(el) => { tabRefs.current[t.key] = el }}
-                  id={`tab-${t.key}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  aria-controls={`panel-${t.key}`}
-                  tabIndex={selected ? 0 : -1}
-                  onClick={() => setActiveTab(t.key)}
-                  onKeyDown={onTabKeyDown}
-                  className={`-mb-px min-h-11 whitespace-nowrap border-b-2 pb-3 text-[15px] font-semibold transition-colors ${selected ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-ink'}`}
-                >
-                  {t.label}
-                </button>
-              )
-            })}
+      {relatedShown.length > 0 && (
+        <section className="n-sec">
+          <div className="n-in">
+            <div className="n-top">
+              <h2>You may also like</h2>
+              <Link href={shopLink} className="n-more">See all</Link>
+            </div>
+            <PatternGrid variant="related">
+              {relatedShown.map((p) => (
+                <PatternCard key={p.id} product={p} reviewStats={carouselReviewStats.get(p.id)} />
+              ))}
+            </PatternGrid>
           </div>
-          <div
-            id={`panel-${activeTab}`}
-            role="tabpanel"
-            aria-labelledby={`tab-${activeTab}`}
-            tabIndex={0}
-            className="hidden md:block pt-6"
-          >
-            {renderTabContent(activeTab, { includeSectionHeading: true })}
-          </div>
+        </section>
+      )}
 
-          <div className="md:hidden">
-            {TABS.map((t) => {
-              const open = openAccordion === t.key
-              return (
-                <div key={t.key} className="border-b border-border">
-                  <h2>
-                    <button
-                      type="button"
-                      id={`acc-${t.key}`}
-                      aria-expanded={open}
-                      aria-controls={`acc-panel-${t.key}`}
-                      onClick={() => setOpenAccordion((s) => (s === t.key ? null : t.key))}
-                      className="flex min-h-11 w-full items-center justify-between gap-4 text-left text-[15px] font-semibold text-ink"
-                    >
-                      {t.label}
-                      <MaterialIcon
-                        name="expand_more"
-                        size={22}
-                        style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }}
-                      />
-                    </button>
-                  </h2>
-                  {open && (
-                    <div id={`acc-panel-${t.key}`} role="region" aria-labelledby={`acc-${t.key}`} className="pb-6">
-                      {t.key === 'description' && product.description && (
-                        <h3 className="mb-3 text-[16px] font-bold text-ink">About this pattern</h3>
-                      )}
-                      {renderTabContent(t.key, { includeSectionHeading: false })}
-                    </div>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* What's included + FAQ: facts that are true for every listing */}
-      <section aria-labelledby="pdp-included" className="border-t border-border bg-bg">
-        <div className="max-w-site w-full mx-auto page-gutter grid gap-8 py-8 md:py-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14">
+      <section className="n-sec n-sand">
+        <div className="n-in grid gap-x-[7%] gap-y-10 lg:grid-cols-[1fr_1.35fr]">
           <div>
-            <h2 id="pdp-included" className="type-h2 text-ink">What&apos;s included</h2>
-            <div className="mt-5 rounded-xl border border-border bg-surface-warm p-5 md:p-6">
-              <TickList
-                items={[
-                  free ? 'PDF pattern, free to download' : 'PDF pattern, instant download after payment',
-                  ...(product.pdf_pages ? [`${product.pdf_pages} printable pages`] : []),
-                  'Written, step-by-step instructions',
-                  ...(product.materials?.trim() ? ['Materials list'] : []),
-                  ...(skillLabel ? [`Skill level: ${skillLabel}`] : []),
-                  ...(!free ? ['Download link also sent to your email'] : []),
-                  ...(product.is_bundle && product.bundle_includes?.length
-                    ? product.bundle_includes.map((item) => `Includes: ${item}`)
-                    : []),
-                ]}
-              />
-            </div>
+            <h2>Help with the stitches</h2>
+            <ul className="n-help mt-2">
+              {guideLinks.map((g) => (
+                <li key={g.href}>
+                  <Link href={g.href}>
+                    <b>{g.title}</b>
+                    <span>{g.text}</span>
+                  </Link>
+                </li>
+              ))}
+              {!free && (
+                <li>
+                  <Link href="/free-crochet-patterns">
+                    <b>Try a free pattern first</b>
+                    <span>Full PDFs you can download straight away.</span>
+                  </Link>
+                </li>
+              )}
+            </ul>
           </div>
           <div>
-            <h2 className="type-h2 text-ink">Common questions</h2>
-            <div className="mt-5">
-              <FaqAccordion items={PDP_FAQ} />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Helpful guides: plain internal links that help buyers new to patterns, and give crawlers a path to the guides */}
-      <section aria-labelledby="helpful-guides" className="border-t border-border bg-bg">
-        <div className="max-w-site w-full mx-auto page-gutter py-8 md:py-10">
-          <h2 id="helpful-guides" className="type-h2 text-ink">Helpful guides</h2>
-          <ul className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-4">
-            {[
-              ...getProductGuideLinks({ title: product.title, categorySlug: category?.slug, skillLevel: product.skill_level }).slice(0, 3),
-              free
-                ? { href: category ? shopLink : '/shop', title: category ? `More ${category.name} patterns` : 'Browse all patterns', text: 'See other crochet patterns from the shop.' }
-                : { href: '/free-crochet-patterns', title: 'Try a free pattern first', text: 'Free crochet PDF patterns you can download straight away.' },
-            ].map((g) => (
-              <li key={g.href}>
-                <Link href={g.href} className="block h-full rounded-2xl border border-border bg-surface px-4 py-3.5 hover:border-muted-light">
-                  <span className="block text-[15px] font-semibold text-ink">{g.title}</span>
-                  <span className="mt-1 block text-[13px] leading-snug text-muted">{g.text}</span>
-                </Link>
-              </li>
+            <h2 className="mb-2">Common questions</h2>
+            {PDP_FAQ.map((f) => (
+              <Fold key={f.question} title={f.question}>
+                <p>{f.answer}</p>
+              </Fold>
             ))}
-          </ul>
+          </div>
         </div>
       </section>
 
-      {/* Customer reviews */}
-      <section id="reviews" className="scroll-mt-24 border-t border-border bg-surface-warm">
-        <div className="max-w-site w-full mx-auto page-gutter section-y">
+      <section id="reviews" className="n-sec scroll-mt-24">
+        <div className="n-in">
           <ProductReviews
             productId={product.id}
             userId={user?.id ?? null}
@@ -1276,32 +895,11 @@ export function ProductDetail({
         </div>
       </section>
 
-      {relatedShown.length > 0 && (
-        <section className="bg-bg">
-          <div className="max-w-site w-full mx-auto page-gutter section-y">
-            <div className="mb-5 flex items-end justify-between gap-4">
-              <h2 className="type-h2 text-ink">You may also like</h2>
-              <Link href={shopLink} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 text-[15px] font-bold text-primary hover:underline">
-                View all <span aria-hidden>→</span>
-              </Link>
-            </div>
-            <PatternGrid variant="related">
-              {relatedShown.map((p) => (
-                <PatternCard key={p.id} product={p} reviewStats={carouselReviewStats.get(p.id)} />
-              ))}
-            </PatternGrid>
-          </div>
-        </section>
-      )}
-
       {alsoBoughtShown.length > 0 && (
-        <section className="border-t border-border bg-surface">
-          <div className="max-w-site w-full mx-auto page-gutter section-y">
-            <div className="mb-5 flex items-end justify-between gap-4">
-              <h2 className="type-h2 text-ink">Customers also bought</h2>
-              <Link href={shopLink} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 text-[15px] font-bold text-primary hover:underline">
-                View all <span aria-hidden>→</span>
-              </Link>
+        <section className="n-sec !pt-0">
+          <div className="n-in">
+            <div className="n-top">
+              <h2>Customers also bought</h2>
             </div>
             <PatternGrid variant="related">
               {alsoBoughtShown.map((p) => (
@@ -1312,71 +910,35 @@ export function ProductDetail({
         </section>
       )}
 
-      {/* Mobile sticky buy bar */}
+      {/* Phone: the buy button stays in reach once the main one has scrolled away */}
       {showStickyBar && !(mode !== 'owned' && product.sold_out) && (
-        <div data-sticky-bar className="md:hidden fixed inset-x-0 bottom-[var(--cookie-h,0px)] z-30 border-t border-border bg-surface px-5 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]">
-          <div className="flex items-center gap-3">
-            {mode === 'paid' && (
-              <>
-                <div className="min-w-0 shrink-0">
-                  <p className={`text-[24px] font-extrabold leading-tight ${onSale ? 'text-deal' : 'text-primary'}`}>${product.price.toFixed(2)}</p>
-                  {onSale && (
-                    <p className="text-[15px] font-medium text-sale line-through">
-                      <span className="sr-only">Was </span>${product.compare_at_price!.toFixed(2)}
-                    </p>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={toggleWishlist}
-                  aria-label={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
-                  aria-pressed={inWishlist}
-                  className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-border bg-white text-ink"
-                >
-                  <FavoriteIcon size={20} filled={inWishlist} color={inWishlist ? 'var(--color-sale)' : 'currentColor'} />
-                </button>
-                <button type="button" onClick={handleBuy} disabled={buying} aria-busy={buying || undefined} className={`${primaryButtonClass} flex-1`}>
-                  {buying ? 'Opening…' : 'Buy now'}
-                </button>
-              </>
-            )}
-            {mode === 'owned' && (
-              <>
-                <div className="min-w-0 shrink-0">
-                  <p className="text-[13px] font-semibold text-free">Owned</p>
-                  <p className="text-[15px] font-bold text-ink">In your account</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleOwnedDownload}
-                  disabled={downloadingOwned}
-                  className={`${primaryButtonClass} flex-1`}
-                >
-                  <DownloadIcon size={20} />
-                  Download PDF
-                </button>
-              </>
-            )}
-            {mode === 'free' && (
-              <>
-                <div className="min-w-0 shrink-0">
-                  <p className="text-[20px] font-extrabold leading-tight text-free">Free</p>
-                  <p className="text-[13px] text-muted">No account needed</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleBuy}
-                  disabled={downloadingFree}
-                  className={`${primaryButtonClass} flex-1`}
-                >
-                  <DownloadIcon size={20} />
-                  Download free PDF
-                </button>
-              </>
-            )}
-          </div>
+        <div data-sticky-bar className="fixed inset-x-0 bottom-[var(--cookie-h,0px)] z-30 flex items-center gap-4 border-t border-border bg-white px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] md:hidden">
+          <strong className={`font-heading text-[1.35rem] ${mode === 'paid' ? 'text-ink' : 'text-free'}`}>
+            {mode === 'paid' ? `$${product.price.toFixed(2)}` : mode === 'free' ? 'Free' : 'Owned'}
+          </strong>
+          {mode === 'paid' ? (
+            <button type="button" onClick={handleBuy} disabled={buying} aria-busy={buying || undefined} className="n-btn flex-1">
+              {buying ? 'Opening…' : 'Buy now'}
+            </button>
+          ) : (
+            <button type="button" onClick={mode === 'owned' ? handleOwnedDownload : handleBuy} disabled={downloadingOwned || downloadingFree} className="n-btn flex-1">
+              <NIcon name="download" /> Download PDF
+            </button>
+          )}
         </div>
       )}
+    </div>
+  )
+}
+
+function Spec({ icon, label, children }: { icon: NIconName; label: string; children: ReactNode }) {
+  return (
+    <div>
+      <NIcon name={icon} className="n-ac" />
+      <span>
+        <dt>{label}</dt>
+        <dd>{children}</dd>
+      </span>
     </div>
   )
 }

@@ -225,7 +225,7 @@ export function QuickView({
           </div>
           <div className="space-y-2 shrink-0 pt-2 border-t border-line/60">
             {product.sold_out ? (
-              <div className="w-full py-3.5 border border-line rounded-lg text-center text-[12px] tracking-[0.12em] text-ink-soft">SOLD OUT</div>
+              <div className="w-full py-3.5 border border-line rounded-lg text-center text-[14px] tracking-[0.12em] text-ink-soft">SOLD OUT</div>
             ) : (
               <button
                 onClick={handleBuy}
@@ -237,22 +237,22 @@ export function QuickView({
               </button>
             )}
             <div className={product.sold_out || isFreeProduct(product) ? '' : 'grid grid-cols-2 gap-2'}>
-              <button onClick={toggleWishlist} className="py-3 border border-ink text-[12px] tracking-[0.1em] hover:bg-surface transition-colors rounded-lg w-full">
+              <button onClick={toggleWishlist} className="py-3 border border-ink text-[14px] tracking-[0.1em] hover:bg-surface transition-colors rounded-lg w-full">
                 {inWishlist ? '♥ WISHLISTED' : '♡ WISHLIST'}
               </button>
               {!product.sold_out && product.price > 0 && (
                 inCart ? (
-                  <Link href="/cart" onClick={onClose} className="flex items-center justify-center py-3 border border-ink text-[12px] tracking-[0.1em] hover:bg-surface transition-colors rounded-lg">
+                  <Link href="/cart" onClick={onClose} className="flex items-center justify-center py-3 border border-ink text-[14px] tracking-[0.1em] hover:bg-surface transition-colors rounded-lg">
                     ✓ IN CART
                   </Link>
                 ) : (
-                  <button onClick={toggleCart} className="py-3 border border-ink text-[12px] tracking-[0.1em] hover:bg-surface transition-colors rounded-lg">
+                  <button onClick={toggleCart} className="py-3 border border-ink text-[14px] tracking-[0.1em] hover:bg-surface transition-colors rounded-lg">
                     + ADD TO CART
                   </button>
                 )
               )}
             </div>
-            <Link href={`/pattern/${product.slug}`} onClick={onClose} className="block text-center w-full py-3 border border-ink text-[12px] tracking-[0.1em] hover:bg-surface transition-colors rounded-lg">
+            <Link href={`/pattern/${product.slug}`} onClick={onClose} className="block text-center w-full py-3 border border-ink text-[14px] tracking-[0.1em] hover:bg-surface transition-colors rounded-lg">
               VIEW FULL DETAILS
             </Link>
           </div>

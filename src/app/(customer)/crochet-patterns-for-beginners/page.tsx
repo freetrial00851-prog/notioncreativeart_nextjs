@@ -1,3 +1,5 @@
+import { Fold } from '@/components/Fold'
+import { StarterSteps } from '@/components/StarterSteps'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { jsonLdString } from '@/lib/jsonLd'
@@ -55,81 +57,47 @@ export default async function BeginnersHubPage() {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(itemListJsonLd) }} />
       )}
 
-      <div className="max-w-site w-full mx-auto page-gutter pt-8 pb-8 md:pt-12 md:pb-10">
-        <nav aria-label="Breadcrumb" className="mb-6 text-[13px] text-muted">
-          <Link href="/" className="hover:text-ink">Home</Link> <span aria-hidden>›</span>{' '}
-          <Link href="/shop" className="hover:text-ink">Shop</Link> <span aria-hidden>›</span>{' '}
-          <span className="font-semibold text-ink">Crochet Patterns for Beginners</span>
+      <div className="n-in">
+        <nav className="n-crumb" aria-label="Breadcrumb">
+          <Link href="/">Home</Link>
+          <span aria-hidden>›</span>
+          <Link href="/shop">All patterns</Link>
+          <span aria-hidden>›</span>
+          <span>Beginner</span>
         </nav>
-        <div className="grid items-start gap-8 lg:grid-cols-[1.25fr_1fr] lg:gap-14">
-          <div>
-            <p className="text-[12px] font-extrabold uppercase tracking-[0.12em] text-primary">Start here</p>
-            <h1 className="mt-3 font-heading text-[clamp(34px,5vw,56px)] font-semibold leading-[1.1] tracking-[-0.01em] text-ink">
-              Crochet Patterns for Beginners
-            </h1>
-            <p className="mt-5 max-w-[56ch] text-[16px] leading-[1.7] text-ink/80 md:text-[17px]">
-              New to crochet? These patterns are marked beginner level. Each one has a materials list, clear stitch counts and a PDF you can download straight away, with no account needed.
-            </p>
-            <p className="mt-3 max-w-[56ch] text-[15px] leading-[1.7] text-muted">
-              The free ones come first, so you can try a style before you buy. Unsure how to read a pattern? Our{' '}
-              <Link href="/guides/how-to-read-a-crochet-pattern" className="text-primary underline underline-offset-4">beginner guide</Link> explains it step by step.
-            </p>
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-              {free.length > 0 && (
-                <a href="#free-beginner-patterns" className="inline-flex min-h-12 items-center justify-center rounded-lg bg-navy px-6 text-[15px] font-bold text-white transition-colors hover:bg-violet">
-                  See free patterns
-                </a>
-              )}
-              {paid.length > 0 && (
-                <a href="#more-beginner-patterns" className="inline-flex min-h-12 items-center justify-center rounded-lg border-2 border-ink px-6 text-[15px] font-bold text-ink transition-colors hover:bg-ink hover:text-white">
-                  More beginner patterns
-                </a>
-              )}
-            </div>
-          </div>
-
-          <aside aria-label="What you get" className="rounded-xl border border-border bg-surface-warm p-6 md:p-7">
-            {freeTotal + paidTotal > 0 && (
-              <dl className="grid grid-cols-2 divide-x divide-border border-b border-border pb-5">
-                <div className="pr-5">
-                  <dt className="text-[12px] font-extrabold uppercase tracking-[0.08em] text-muted">Free patterns</dt>
-                  <dd className="mt-1 font-heading text-[40px] font-semibold leading-none text-ink">{freeTotal}</dd>
-                </div>
-                <div className="pl-5">
-                  <dt className="text-[12px] font-extrabold uppercase tracking-[0.08em] text-muted">Paid patterns</dt>
-                  <dd className="mt-1 font-heading text-[40px] font-semibold leading-none text-ink">{paidTotal}</dd>
-                </div>
-              </dl>
-            )}
-            <ul className="mt-5 space-y-3 text-[15px] leading-snug text-ink">
-              {[
-                'Skill level shown on every pattern',
-                'Materials list before you buy',
-                'Instant PDF download',
-                'Free patterns need no account',
-              ].map((line) => (
-                <li key={line} className="flex items-start gap-3">
-                  <svg aria-hidden viewBox="0 0 20 20" className="mt-[3px] size-4 shrink-0 text-primary" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M4 10.5l4 4 8-9" />
-                  </svg>
-                  <span>{line}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-5 border-t border-border pt-4 text-[14px] text-muted">
-              New to the hook?{' '}
-              <Link href="/guides/how-to-crochet-for-beginners" className="font-semibold text-primary hover:underline">How to crochet for beginners</Link>
-            </p>
-          </aside>
+        <div className="n-ph1">
+          <h1>Crochet Patterns for Beginners</h1>
+          <p>
+            These patterns are marked beginner level. Each one has a materials list, stitch counts and a PDF you can download straight away, with no account needed.
+            {freeTotal + paidTotal > 0 && <> {freeTotal} are free and {paidTotal} are paid.</>}
+          </p>
         </div>
+        <nav className="n-chips" aria-label="On this page">
+          <a href="#first-steps" className="n-chip">First steps</a>
+          {free.length > 0 && <a href="#free-beginner-patterns" className="n-chip">Free patterns</a>}
+          {paid.length > 0 && <a href="#more-beginner-patterns" className="n-chip">More beginner patterns</a>}
+        </nav>
       </div>
 
+      <section id="first-steps" className="n-in scroll-mt-24 pb-14 pt-4">
+        <div className="n-top">
+          <div>
+            <h2>Learn these three things first</h2>
+            <p>
+              Then read <Link href="/guides/how-to-read-a-crochet-pattern" className="text-primary underline underline-offset-4">how to read a crochet pattern</Link>, and you can start.
+            </p>
+          </div>
+          <Link href="/guides/how-to-crochet-for-beginners" className="n-more">How to crochet for beginners</Link>
+        </div>
+        <StarterSteps />
+      </section>
+
       {free.length > 0 && (
-        <section id="free-beginner-patterns" aria-labelledby="free-beginner-heading" className="max-w-site w-full mx-auto page-gutter py-8 scroll-mt-24">
-          <div className="mb-5 flex items-end justify-between gap-4">
-            <h2 id="free-beginner-heading" className="type-h2 text-ink">Free crochet patterns for beginners</h2>
-            <Link href="/free-crochet-patterns" className="inline-flex min-h-11 shrink-0 items-center gap-1.5 text-[15px] font-bold text-primary hover:underline">
-              All free patterns <span aria-hidden>→</span>
+        <section id="free-beginner-patterns" aria-labelledby="free-beginner-heading" className="n-in scroll-mt-24 pb-14 pt-4">
+          <div className="n-top">
+            <h2 id="free-beginner-heading">Free crochet patterns for beginners</h2>
+            <Link href="/free-crochet-patterns" className="n-more">
+              All free patterns
             </Link>
           </div>
           <PatternGrid variant="shop">
@@ -141,11 +109,11 @@ export default async function BeginnersHubPage() {
       )}
 
       {paid.length > 0 && (
-        <section id="more-beginner-patterns" aria-labelledby="more-beginner-heading" className="max-w-site w-full mx-auto page-gutter py-8 scroll-mt-24">
-          <div className="mb-5 flex items-end justify-between gap-4">
-            <h2 id="more-beginner-heading" className="type-h2 text-ink">More beginner crochet patterns</h2>
-            <Link href="/shop/amigurumi" className="inline-flex min-h-11 shrink-0 items-center gap-1.5 text-[15px] font-bold text-primary hover:underline">
-              All amigurumi patterns <span aria-hidden>→</span>
+        <section id="more-beginner-patterns" aria-labelledby="more-beginner-heading" className="n-in scroll-mt-24 pb-14 pt-4">
+          <div className="n-top">
+            <h2 id="more-beginner-heading">More beginner crochet patterns</h2>
+            <Link href="/shop/amigurumi" className="n-more">
+              All amigurumi patterns
             </Link>
           </div>
           <PatternGrid variant="shop">
@@ -156,22 +124,19 @@ export default async function BeginnersHubPage() {
         </section>
       )}
 
-      <section aria-label="About crochet patterns for beginners" className="mt-8 border-t border-border bg-surface-warm">
-        <div className="mx-auto max-w-[820px] page-gutter py-10 md:py-14">
+      <section aria-label="About crochet patterns for beginners" className="n-sec n-sand">
+        <div className="n-in n-essay">
           <GuideBody blocks={intro} />
           <CollapsibleContent>
             <div className="mt-5">
               <GuideBody blocks={more} />
               <div className="mt-10">
-                <h2 className="pt-4 font-heading text-[26px] leading-tight text-ink md:text-[30px]">Frequently asked questions</h2>
-                <dl className="mt-4 space-y-5 text-[15px] leading-relaxed md:text-[16px]">
-                  {beginnersContent.faq.map((f) => (
-                    <div key={f.q}>
-                      <dt className="font-semibold text-ink">{f.q}</dt>
-                      <dd className="mt-1 text-muted">{f.a}</dd>
-                    </div>
-                  ))}
-                </dl>
+                <h2 className="mb-2 text-[1.7rem]">Frequently asked questions</h2>
+                {beginnersContent.faq.map((f) => (
+                  <Fold key={f.q} title={f.q}>
+                    <p>{f.a}</p>
+                  </Fold>
+                ))}
               </div>
             </div>
           </CollapsibleContent>

@@ -252,7 +252,7 @@ export function Cart() {
                     </Link>
                     <div className="mt-1.5 flex flex-col items-start gap-1.5 md:flex-row md:flex-wrap md:items-center md:gap-2">
                       {product.skill_level && <LevelBadge level={product.skill_level} />}
-                      <span className="text-[14px] md:text-[12px] text-muted">PDF · instant download</span>
+                      <span className="text-[14px] md:text-[14px] text-muted">PDF · instant download</span>
                     </div>
                     <div className="mt-2 flex flex-wrap items-center justify-end gap-x-4 md:justify-start md:gap-x-3">
                       <button
@@ -337,7 +337,7 @@ export function Cart() {
             Checkout · {money(total)}
           </Button>
           {!user && (
-            <p className="mt-2.5 text-center text-[12px] text-muted">
+            <p className="mt-2.5 text-center text-[14px] text-muted">
               {payProvider === 'paddle' ? 'No account needed. Your download link appears right after payment.' : 'You will sign in or create a free account at checkout.'}
             </p>
           )}

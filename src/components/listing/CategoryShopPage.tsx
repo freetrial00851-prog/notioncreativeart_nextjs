@@ -168,15 +168,15 @@ export async function CategoryShopPage({ categorySlug, sp }: { categorySlug: str
       </Suspense>
       {seed && seed.total === 0 && CATEGORY_CROSS_LINKS[categorySlug] ? (
         <section aria-label="Where to find these patterns" className="mx-auto max-w-site page-gutter pb-10">
-          <div className="rounded-xl border border-border bg-surface-warm p-6 md:p-8">
-            <h2 className="font-heading text-[22px] font-semibold leading-snug text-ink md:text-[26px]">Where to find these patterns</h2>
+          <div className="rounded-3xl bg-grey p-6 md:p-8">
+            <h2 className="font-heading text-[1.6rem] font-semibold leading-snug text-ink">Where to find these patterns</h2>
             <p className="mt-3 max-w-[62ch] text-[15px] leading-relaxed text-muted md:text-[16px]">{CATEGORY_CROSS_LINKS[categorySlug].lead}</p>
             <ul className="mt-5 flex flex-wrap gap-3">
               {CATEGORY_CROSS_LINKS[categorySlug].links.map((l) => (
                 <li key={l.href}>
                   <Link
                     href={l.href}
-                    className="inline-flex min-h-11 items-center rounded-lg border-2 border-ink px-4 text-[14px] font-bold text-ink transition-colors hover:bg-ink hover:text-white"
+                    className="n-chip"
                   >
                     {l.label}
                   </Link>
@@ -186,7 +186,7 @@ export async function CategoryShopPage({ categorySlug, sp }: { categorySlug: str
           </div>
           {guideCards.length > 0 ? (
             <div className="mt-8">
-              <h2 className="font-heading text-[22px] font-semibold leading-snug text-ink md:text-[26px]">Guides, charts and tools</h2>
+              <h2 className="font-heading text-[1.6rem] font-semibold leading-snug text-ink">Guides, charts and tools</h2>
               <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {guideCards.map((g) => (
                   <li key={g.slug}>
@@ -201,7 +201,7 @@ export async function CategoryShopPage({ categorySlug, sp }: { categorySlug: str
           ) : null}
           {related.length > 0 ? (
             <div className="mt-8">
-              <h2 className="font-heading text-[22px] font-semibold leading-snug text-ink md:text-[26px]">Patterns you may be looking for</h2>
+              <h2 className="font-heading text-[1.6rem] font-semibold leading-snug text-ink">Patterns you may be looking for</h2>
               <div className="mt-5">
                 <PatternGrid variant="shop">
                   {related.map((p) => (

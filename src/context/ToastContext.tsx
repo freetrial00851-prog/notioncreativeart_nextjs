@@ -46,7 +46,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      <div role="status" aria-live="polite" aria-atomic="false" className="fixed z-[100] flex flex-col gap-2 bottom-[calc(var(--cookie-h,0px)+5.5rem)] md:bottom-5 left-1/2 -translate-x-1/2 md:left-auto md:right-5 md:translate-x-0 px-4 md:px-0 w-full md:w-auto items-center md:items-end">
+      <div role="status" aria-live="polite" aria-atomic="false" className="fixed z-[100] flex flex-col gap-2 bottom-[calc(var(--cookie-h,0px)+5.5rem)] md:bottom-[calc(var(--cookie-h,0px)+1.25rem)] left-1/2 -translate-x-1/2 md:left-auto md:right-5 md:translate-x-0 px-4 md:px-0 w-full md:w-auto items-center md:items-end">
         {toasts.map((t) => (
           <div
             key={t.id}

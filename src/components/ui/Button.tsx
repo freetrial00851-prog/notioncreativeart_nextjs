@@ -3,18 +3,15 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react'
 type Variant = 'primary' | 'secondary' | 'ghost'
 type Size = 'md' | 'lg'
 
-/* Craft-shop buttons: warm outline + hard offset shadow that "presses in" (Gumroad-style),
-   instead of flat template fills. */
-const POP = 'shadow-[2px_2px_0_0_var(--color-navy)] hover:-translate-x-px hover:-translate-y-px hover:shadow-[3px_3px_0_0_var(--color-navy)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:shadow-none'
 const VARIANT: Record<Variant, string> = {
-  primary: `border-2 border-navy bg-primary text-primary-contrast hover:bg-primary-hover disabled:opacity-50 ${POP}`,
-  secondary: `border-2 border-navy bg-white text-navy hover:bg-butter disabled:opacity-50 ${POP}`,
-  ghost: 'border-2 border-transparent bg-transparent text-ink underline decoration-coral decoration-2 underline-offset-4 hover:text-coral disabled:opacity-50',
+  primary: 'border-2 border-primary bg-primary text-primary-contrast hover:border-primary-hover hover:bg-primary-hover disabled:opacity-50',
+  secondary: 'border-2 border-ink bg-white text-ink hover:bg-ink hover:text-white disabled:opacity-50',
+  ghost: 'border-2 border-transparent bg-transparent text-primary underline decoration-2 underline-offset-4 hover:no-underline disabled:opacity-50',
 }
 
 const SIZE: Record<Size, string> = {
-  md: 'min-h-11 px-5 text-[14px]',
-  lg: 'min-h-[52px] px-7 text-[15px]',
+  md: 'min-h-12 px-[1.5em] text-[1rem]',
+  lg: 'min-h-[52px] px-[1.7em] text-[1.0625rem]',
 }
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -25,7 +22,7 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
   iconRight?: ReactNode
 }
 
-/** Shared pill button — DESIGN_SPEC §3.4 */
+/** Shared button */
 export function Button({
   variant = 'primary',
   size = 'md',
@@ -42,7 +39,7 @@ export function Button({
       type="button"
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={`inline-flex items-center justify-center gap-2 rounded-[10px] font-bold transition-[transform,box-shadow,background-color] ${VARIANT[variant]} ${SIZE[size]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-[14px] font-bold transition-[transform,box-shadow,background-color] ${VARIANT[variant]} ${SIZE[size]} ${className}`}
       {...rest}
     >
       {iconLeft}

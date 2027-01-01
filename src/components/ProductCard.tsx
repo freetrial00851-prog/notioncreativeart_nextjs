@@ -1,7 +1,6 @@
 'use client'
 
 import Image from 'next/image'
-import { SHOW_COMPARE_AT_PRICES } from '../lib/pricing'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
@@ -17,22 +16,9 @@ import { preloadCartDrawer } from '../lib/overlayChunks'
 import { productImageAlt } from '../lib/productImages'
 import { downloadFreePattern } from '../lib/downloads'
 import { isFreeProduct } from '../lib/product'
+import { patternName } from '../lib/patternName'
+import { LevelBars, NIcon } from './NIcon'
 
-
-function HeartIcon({ filled }: { filled: boolean }) {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden focusable="false">
-      <path
-        d="M12 20.15l-1.35-1.23C5.7 14.4 2.5 11.5 2.5 8.1 2.5 5.4 4.6 3.3 7.3 3.3c1.55 0 3.05.72 4.05 1.86C12.35 4.02 13.85 3.3 15.4 3.3c2.7 0 4.8 2.1 4.8 4.8 0 3.4-3.2 6.3-8.15 10.82L12 20.15z"
-        fill={filled ? 'var(--color-sale)' : 'none'}
-        stroke={filled ? 'var(--color-sale)' : 'var(--color-ink)'}
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}
 
 function StarIcon() {
   return (
@@ -63,7 +49,6 @@ export function ProductCard({
   const inWishlist = isWishlisted(product.id)
   const [heartPop, setHeartPop] = useState(0)
   const href = `/pattern/${product.slug}`
-  const isOnSale = SHOW_COMPARE_AT_PRICES && product.price > 0 && !!product.compare_at_price && product.compare_at_price > product.price
   const statusBadge = getStatusBadge(product)
   const skillLabel = skillLevelTagLabel(product.skill_level)
   const free = isFreeProduct(product)
@@ -116,125 +101,75 @@ export function ProductCard({
     router.prefetch(href)
   }
 
-  const tile = tileColor(product.id)
-  const addLabel = inCart ? `Remove ${product.title} from cart` : `Add ${product.title} to cart`
-  const quickLabel = free ? (downloadingFree ? 'Preparing…' : 'Get free ↓') : inCart ? 'In your cart ✓' : 'Add to cart +'
+  const name = patternName(product.title)
+  const badge = statusBadge && statusBadge !== 'featured' ? STATUS_LABEL[statusBadge] : null
 
   return (
-    <article suppressHydrationWarning className="reveal card-lift group/card flex h-full flex-col">
-      {/* Landscape card: the photo fills the whole tile (colour only shows while loading) */}
-      <div
-        className="relative aspect-[3/4] overflow-hidden rounded-lg"
-        style={{ background: tile }}
-        onMouseEnter={prefetch}
-        onTouchStart={prefetch}
-      >
-        <Link href={href} prefetch={false} className="press-card absolute inset-0 z-0 block" aria-label={product.title} tabIndex={-1}>
-          {product.images?.[0] ? (
-            <span className="absolute inset-0 block overflow-hidden">
-              <Image
-                src={product.images[0]}
-                alt={productImageAlt(product, 0)}
-                fill
-                sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
-                priority={priority}
-                fetchPriority={priority ? 'high' : undefined}
-                className={`${priority ? '' : 'img-fade'} object-cover transition-transform duration-[var(--dur-slow)] ease-[var(--ease-out)] [@media(hover:hover)]:group-hover/card:scale-[1.05] ${product.sold_out ? 'opacity-50' : ''}`}
-              />
-            </span>
-          ) : (
-            <span className="text-xs text-ink/60">No image yet</span>
-          )}
+    <article className="n-card" onMouseEnter={prefetch} onTouchStart={prefetch}>
+      <span className="n-pic">
+        {product.images?.[0] ? (
+          <Image
+            src={product.images[0]}
+            alt={productImageAlt(product, 0)}
+            fill
+            sizes="(max-width: 680px) 50vw, (max-width: 1020px) 33vw, 300px"
+            loading={priority ? 'eager' : undefined}
+            fetchPriority={priority ? 'high' : undefined}
+            className={product.sold_out ? 'opacity-50' : undefined}
+          />
+        ) : null}
+        {badge && <span className="n-badge">{badge}</span>}
+      </span>
+      <h3>
+        <Link href={href} prefetch={false} title={product.title}>
+          {name}
         </Link>
-
-        {statusBadge && (
-          <span className="pointer-events-none absolute left-3 top-3 z-10 rounded-md bg-white/95 px-3 py-[7px] text-[11px] font-extrabold uppercase leading-none tracking-[0.06em] text-ink shadow-sm">
-            {STATUS_LABEL[statusBadge]}
-          </span>
+      </h3>
+      {(skillLabel || product.pdf_pages) && (
+        <p className="n-lvl">
+          {skillLabel && <LevelBars level={product.skill_level} />}
+          {[skillLabel, product.pdf_pages ? `${product.pdf_pages} pages` : null].filter(Boolean).join(', ')}
+        </p>
+      )}
+      {showRating && (
+        <p className="n-lvl">
+          <StarIcon />
+          {reviewStats!.averageRating.toFixed(1)} ({reviewStats!.reviewCount})
+        </p>
+      )}
+      <div className="n-buyr">
+        {free ? (
+          <strong className="n-fr">Free</strong>
+        ) : (
+          <strong>${product.price.toFixed(2)}</strong>
         )}
-
-        <button
-          type="button"
-          onClick={toggleWishlist}
-          aria-label={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
-          aria-pressed={inWishlist}
-          className="absolute right-1 top-1 z-10 inline-flex size-11 items-center justify-center"
-        >
-          <span key={heartPop} className={`flex size-9 items-center justify-center rounded-md bg-white ${heartPop > 0 ? 'animate-pop heart-burst' : ''}`}>
-            <HeartIcon filled={inWishlist} />
-          </span>
-        </button>
-
-        {!product.sold_out && (
+        {product.sold_out ? null : free ? (
+          <button type="button" className="n-add" onClick={downloadFree} disabled={downloadingFree} aria-label={`Get ${name} free`}>
+            {downloadingFree ? 'Preparing…' : 'Get PDF'}
+          </button>
+        ) : (
           <button
             type="button"
-            onClick={free ? downloadFree : toggleCart}
-            onPointerEnter={free ? undefined : preloadCartDrawer}
-            disabled={free && downloadingFree}
-            aria-label={free ? `Download ${product.title} free` : addLabel}
-            className="absolute bottom-2 right-2 z-10 inline-flex size-11 items-center justify-center rounded-md bg-navy text-[12px] font-bold uppercase tracking-[0.06em] text-white transition-[opacity,transform,background-color] hover:bg-violet focus-visible:translate-y-0 focus-visible:opacity-100 disabled:opacity-60 md:inset-x-3 md:bottom-3 md:right-3 md:size-auto md:min-h-11 md:translate-y-1 md:px-3 md:opacity-0 md:group-hover/card:translate-y-0 md:group-hover/card:opacity-100"
+            className="n-add"
+            onClick={toggleCart}
+            onPointerEnter={preloadCartDrawer}
+            aria-label={inCart ? `Remove ${name} from cart` : `Add ${name} to cart`}
           >
-            <span aria-hidden className="inline-flex md:hidden">
-              <span key={`${free}-${downloadingFree}-${inCart}`} className="atc-glyph text-[18px] leading-none">{free ? (downloadingFree ? '…' : '↓') : inCart ? '✓' : '+'}</span>
-            </span>
-            <span className="hidden md:inline">{quickLabel}</span>
+            {inCart ? 'In cart' : 'Add to cart'}
           </button>
         )}
       </div>
-
-      <div className="flex flex-1 flex-col px-px pb-1 pt-[15px]">
-        {skillLabel && (
-          <p className="mb-2 w-fit text-[11px] font-extrabold uppercase leading-none tracking-[0.08em] text-muted">{skillLabel}</p>
-        )}
-        <h3 className="mb-[9px] font-heading text-[15px] font-semibold leading-[1.3] text-ink md:text-[17px]">
-          <Link
-            href={href}
-            prefetch={false}
-            onMouseEnter={prefetch}
-            onTouchStart={prefetch}
-            title={product.title}
-            className="block line-clamp-2 transition-colors [@media(hover:hover)]:group-hover/card:text-violet"
-          >
-            {product.title}
-          </Link>
-        </h3>
-        <div className="mt-auto flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[18px] font-extrabold leading-none tabular-nums text-ink">
-          {free ? (
-            <span className="font-extrabold text-ink">Free</span>
-          ) : (
-            <>
-              <span className={isOnSale ? 'text-deal' : undefined}>${product.price.toFixed(2)}</span>
-              {isOnSale && product.compare_at_price != null && (
-                <del className="text-[14px] font-semibold text-sale">${product.compare_at_price.toFixed(2)}</del>
-              )}
-            </>
-          )}
-          {showRating && (
-            <span className="ml-auto inline-flex items-center gap-1 text-[12px] font-semibold text-muted">
-              <StarIcon />
-              {reviewStats!.averageRating.toFixed(1)} ({reviewStats!.reviewCount})
-            </span>
-          )}
-        </div>
-      </div>
+      <button
+        type="button"
+        onClick={toggleWishlist}
+        aria-label={inWishlist ? `Remove ${name} from saved patterns` : `Save ${name}`}
+        aria-pressed={inWishlist}
+        className={`n-heart ${heartPop > 0 ? 'animate-pop' : ''}`}
+      >
+        <NIcon name="heart" />
+      </button>
     </article>
   )
-}
-
-const TILE_COLORS = ['#F1E7D8', '#EADFF0', '#DDE9D8', '#F8E3D6'] as const
-
-/** Stable colour per product (same card never changes colour between renders/pages). */
-function tileColor(id: string): string {
-  // FNV-1a mix so near-identical ids (uuids sharing prefixes) still spread across all four colours.
-  let h = 2166136261
-  for (let i = 0; i < id.length; i++) {
-    h ^= id.charCodeAt(i)
-    h = Math.imul(h, 16777619)
-  }
-  h ^= h >>> 15
-  h = Math.imul(h, 2246822507)
-  h ^= h >>> 13
-  return TILE_COLORS[(h >>> 0) % TILE_COLORS.length]
 }
 
 const STATUS_LABEL: Record<NonNullable<ReturnType<typeof getStatusBadge>>, string> = {

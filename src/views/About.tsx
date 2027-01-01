@@ -19,9 +19,8 @@ const LINK_CLASS = 'text-primary underline underline-offset-4'
 
 export function About() {
   return (
-    <div className="mx-auto max-w-site page-gutter py-14 md:py-20">
+    <div className="mx-auto max-w-site page-gutter py-12 md:py-16">
       <div className="max-w-3xl">
-        <p className="mb-3 text-[12px] font-extrabold uppercase tracking-[0.06em] text-primary">Studio</p>
         <h1 className="type-h1 text-ink">About Notion Creative Art</h1>
         <p className="mt-6 max-w-[62ch] text-[17px] leading-relaxed text-muted md:text-[18px]">
           Notion Creative Art is a small, one-person studio run by Muhammad Sufyan in Pakistan. We design crochet patterns
@@ -30,13 +29,13 @@ export function About() {
         <div className="mt-8 flex flex-wrap gap-3">
           <Link
             href="/shop"
-            className="inline-flex min-h-12 items-center rounded-lg bg-primary px-6 text-[15px] font-bold text-white transition-colors hover:bg-primary-hover"
+            className="n-btn"
           >
             Browse patterns
           </Link>
           <Link
             href="/free-crochet-patterns"
-            className="inline-flex min-h-12 items-center rounded-lg border-2 border-ink px-6 text-[15px] font-bold text-ink transition-colors hover:bg-ink hover:text-white"
+            className="n-btn n-o"
           >
             Free patterns
           </Link>
@@ -47,9 +46,9 @@ export function About() {
         <h2 id="about-what-you-get" className="type-h2 mb-6 text-ink">What you get</h2>
         <ul className="grid gap-4 md:grid-cols-3 md:gap-6">
           {POINTS.map((p) => (
-            <li key={p.title} className="rounded-xl border border-border bg-surface-warm p-6">
-              <h3 className="font-heading text-[21px] font-semibold leading-snug text-ink">{p.title}</h3>
-              <p className="mt-3 text-[15px] leading-relaxed text-muted">{p.text}</p>
+            <li key={p.title} className="border-t-2 border-ink pt-4">
+              <h3 className="font-heading text-[1.2rem] font-semibold leading-snug text-ink">{p.title}</h3>
+              <p className="mt-3 text-[1.0625rem] leading-relaxed text-muted">{p.text}</p>
             </li>
           ))}
         </ul>
@@ -59,7 +58,7 @@ export function About() {
         <div>
           <h2 id="about-photos" className="type-h2 text-ink">A note about the photos</h2>
         </div>
-        <div className="space-y-4 text-[16px] leading-relaxed text-muted">
+        <div className="space-y-4 text-[1.0625rem] leading-relaxed text-muted">
           <p>
             Listing photos are AI-generated illustrations of the finished design, so your finished piece may vary slightly
             depending on the yarn, hook and tension you use.
@@ -81,9 +80,9 @@ export function About() {
         </div>
       </section>
 
-      <section aria-labelledby="about-help" className="mt-14 rounded-xl border border-border bg-surface-warm p-8 md:mt-20 md:p-12">
+      <section aria-labelledby="about-help" className="mt-14 rounded-3xl bg-surface-warm p-8 md:mt-20 md:p-12">
         <h2 id="about-help" className="type-h2 text-ink">Questions about a pattern?</h2>
-        <p className="mt-4 max-w-[58ch] text-[16px] leading-relaxed text-muted">
+        <p className="mt-4 max-w-[58ch] text-[1.0625rem] leading-relaxed text-muted">
           Write to{' '}
           <a href="mailto:patterns@notioncreativeart.com" className="font-semibold text-ink underline underline-offset-4">
             patterns@notioncreativeart.com

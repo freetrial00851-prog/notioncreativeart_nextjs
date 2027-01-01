@@ -1,3 +1,4 @@
+import { Fold } from '@/components/Fold'
 import Link from 'next/link'
 import { jsonLdString } from '@/lib/jsonLd'
 import { SITE_URL, buildBreadcrumbListJsonLd, buildCollectionPageJsonLd, buildItemListJsonLd } from '@/lib/seo'
@@ -57,41 +58,37 @@ export async function ProductHub({ hub }: { hub: Hub }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(itemListJsonLd) }} />
       )}
 
-      <div className="max-w-site w-full mx-auto page-gutter pt-8 pb-6 md:pt-12">
-        <nav aria-label="Breadcrumb" className="mb-4 text-[13px] text-muted">
-          <Link href="/" className="hover:text-ink">Home</Link> <span aria-hidden>›</span>{' '}
-          <Link href={trail.path} className="hover:text-ink">{trail.name}</Link> <span aria-hidden>›</span>{' '}
-          <span className="font-semibold text-ink">{hub.h1}</span>
+      <div className="n-in">
+        <nav className="n-crumb" aria-label="Breadcrumb">
+          <Link href="/">Home</Link>
+          <span aria-hidden>›</span>
+          <Link href={trail.path}>{trail.name}</Link>
+          <span aria-hidden>›</span>
+          <span>{hub.h1.split(':')[0]}</span>
         </nav>
-        <h1 className="font-heading text-[clamp(32px,5vw,52px)] font-semibold leading-[1.12] tracking-[-0.01em] text-ink">{hub.h1}</h1>
-        <p className="mt-4 max-w-[68ch] text-[15px] leading-[1.75] text-muted md:text-[16px]">{hub.lead}</p>
+        <div className="n-ph1">
+          <h1>{hub.h1}</h1>
+          <p>{hub.lead}</p>
+        </div>
         {groups.length > 1 && (
-        <p className="mt-5 flex flex-wrap gap-x-5 gap-y-1 text-[14px] font-semibold">
-          {groups.map((g) => (
-            <a key={g.id} href={`#${g.id}`} className="inline-flex min-h-11 items-center text-primary hover:underline">
-              {g.title}
-            </a>
-          ))}
-        </p>
+          <nav className="n-chips" aria-label="On this page">
+            {groups.map((g) => (
+              <a key={g.id} href={`#${g.id}`} className="n-chip">{g.title}</a>
+            ))}
+          </nav>
         )}
       </div>
 
       {groups.map((g) => (
-        <section key={g.id} id={g.id} aria-labelledby={`${g.id}-title`} className="max-w-site w-full mx-auto page-gutter py-8 scroll-mt-24">
-          <div className="mb-5 flex flex-col gap-1 md:flex-row md:items-end md:justify-between">
+        <section key={g.id} id={g.id} className="n-in scroll-mt-24 pb-14 pt-4">
+          <div className="n-top">
             <div>
-              <h2 id={`${g.id}-title`} className="type-h2 text-ink">{g.title}</h2>
-              <p className="mt-2 max-w-[60ch] text-[14px] leading-relaxed text-muted md:text-[15px]">{g.intro}</p>
+              <h2>{g.title}</h2>
+              <p>{g.intro}</p>
             </div>
-            {g.pageHref ? (
-              <Link href={g.pageHref} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 text-[15px] font-bold text-primary hover:underline">
-                {g.pageLabel ?? 'See all'} <span aria-hidden>→</span>
-              </Link>
-            ) : (
-              <Link href={`/search?q=${encodeURIComponent(g.searchQ)}`} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 text-[15px] font-bold text-primary hover:underline">
-                See all <span aria-hidden>→</span>
-              </Link>
-            )}
+            <Link href={g.pageHref ?? `/search?q=${encodeURIComponent(g.searchQ)}`} className="n-more">
+              {g.pageHref ? g.pageLabel ?? 'See all' : 'See all'}
+            </Link>
           </div>
           <PatternGrid variant="shop">
             {g.items.map((p) => (
@@ -101,20 +98,17 @@ export async function ProductHub({ hub }: { hub: Hub }) {
         </section>
       ))}
 
-      <section aria-label={`About ${hub.h1}`} className="mt-8 border-t border-border bg-surface-warm">
-        <div className="mx-auto max-w-[820px] page-gutter py-10 md:py-14">
+      <section aria-label={`About ${hub.h1}`} className="n-sec n-sand">
+        <div className="n-in n-essay">
           <GuideBody blocks={hub.body} />
           <div className="mt-10">
-            <h2 className="pt-4 font-heading text-[26px] leading-tight text-ink md:text-[30px]">Frequently asked questions</h2>
-            <dl className="mt-4 space-y-5 text-[15px] leading-relaxed md:text-[16px]">
-              {hub.faq.map((f) => (
-                <div key={f.q}>
-                  <dt className="font-semibold text-ink">{f.q}</dt>
-                  <dd className="mt-1 text-muted">{f.a}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
+                <h2 className="mb-2 text-[1.7rem]">Frequently asked questions</h2>
+                {hub.faq.map((f) => (
+                  <Fold key={f.q} title={f.q}>
+                    <p>{f.a}</p>
+                  </Fold>
+                ))}
+              </div>
         </div>
       </section>
     </>

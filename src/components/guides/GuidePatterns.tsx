@@ -26,21 +26,21 @@ export async function GuidePatterns({ slug, groupId }: { slug: string; groupId: 
   if (items.length === 0) return null
 
   return (
-    <section aria-labelledby="guide-patterns-heading" className="mt-14">
-      <div className="mb-5 flex flex-col gap-1 md:flex-row md:items-end md:justify-between">
-        <div>
-          <h2 id="guide-patterns-heading" className="type-h2 text-ink">{heading}</h2>
-          <p className="mt-2 text-[15px] text-muted">{blurb}</p>
+    <section className="n-sec n-sand">
+      <div className="n-in">
+        <div className="n-top">
+          <div>
+            <h2>{heading}</h2>
+            <p>{blurb}</p>
+          </div>
+          <Link href="/free-crochet-patterns" className="n-more">All free patterns</Link>
         </div>
-        <Link href="/shop" className="inline-flex min-h-11 shrink-0 items-center gap-1.5 text-[15px] font-bold text-primary hover:underline">
-          All patterns <span aria-hidden>→</span>
-        </Link>
+        <PatternGrid variant="shop">
+          {items.map((p) => (
+            <PatternCard key={p.id} product={p} />
+          ))}
+        </PatternGrid>
       </div>
-      <PatternGrid variant="shop">
-        {items.map((p) => (
-          <PatternCard key={p.id} product={p} />
-        ))}
-      </PatternGrid>
     </section>
   )
 }

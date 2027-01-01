@@ -1,3 +1,4 @@
+import { mixOrder } from '@/lib/mixOrder'
 import { unstable_cache } from 'next/cache'
 import { createStaticClient } from '@/lib/supabase/static'
 import type { Product, Category } from '@/lib/types'
@@ -96,7 +97,7 @@ export async function getCategoryById(
 /**
  * First page of products for /shop and /shop/[category], rendered into the server HTML so
  * crawlers (and slow connections) see real product links and images instead of "Loading…".
- * Mirrors the client query in views/Shop.tsx for the unfiltered, newest-first state.
+ * Mirrors views/Shop.tsx in its unfiltered state: /shop in the mixed order, categories newest first.
  */
 async function getShopSeedUncached(
   categorySlug?: string,
@@ -108,10 +109,21 @@ async function getShopSeedUncached(
     const supabase = createStaticClient()
     const { data: cats } = await supabase.from('categories').select('*').order('sort_order')
     const categories = (cats as Category[]) ?? []
+    if (!categorySlug) {
+      // All patterns: pick the page from the mixed order first, then load only the rows it needs.
+      const want = limit * Math.max(1, page)
+      const active = (columns: string) => supabase.from('products').select(columns).eq('active', true).is('deleted_at', null)
+      const { data: index } = await active('id, category_id, created_at')
+      const order = mixOrder((index as unknown as Pick<Product, 'id' | 'category_id' | 'created_at'>[]) ?? [], categories)
+      const ids = order.slice(0, want).map((r) => r.id)
+      const { data } = await (ids.length > 60 ? active('*') : active('*').in('id', ids))
+      const byId = new Map(((data as unknown as Product[]) ?? []).map((p) => [p.id, p]))
+      return { products: ids.flatMap((id) => byId.get(id) ?? []), categories, total: order.length }
+    }
     let q = supabase.from('products').select('*', { count: 'exact' }).eq('active', true).is('deleted_at', null)
     if (categorySlug === 'sale') q = q.not('compare_at_price', 'is', null)
     else if (categorySlug === 'bestsellers') q = q.eq('featured', true)
-    else if (categorySlug && categorySlug !== 'new') {
+    else if (categorySlug !== 'new') {
       const cat = categories.find((c) => c.slug === categorySlug)
       if (!cat) return null
       const subIds = cat.parent_id ? [] : categories.filter((c) => c.parent_id === cat.id).map((c) => c.id)
@@ -227,7 +239,7 @@ export async function getCategoryIntro(slug: string): Promise<string | null> {
  * reads the query string, and each request used to wait on two database round trips before sending any HTML.
  * A new or edited pattern shows up on the listing within a minute, the same freshness as its product page.
  */
-export const getShopSeed = unstable_cache(getShopSeedUncached, ['shop-seed-v1'], { revalidate: 300, tags: ['products'] })
+export const getShopSeed = unstable_cache(getShopSeedUncached, ['shop-seed-v2'], { revalidate: 300, tags: ['products'] })
 export const getFreeSeed = unstable_cache(getFreeSeedUncached, ['free-seed-v1'], { revalidate: 300, tags: ['products'] })
 export const getBeginnerSeed = unstable_cache(getBeginnerSeedUncached, ['beginner-seed-v1'], { revalidate: 300, tags: ['products'] })
 

@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from 'react'
+import { mixOrder } from '@/lib/mixOrder'
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useParams, usePathname, useRouter } from 'next/navigation'
 import { useUpdateSearchParams } from '../lib/useUpdateSearchParams'
@@ -39,6 +40,9 @@ const EMPTY_PURCHASE_COUNTS = new Map<string, number>()
 function isListingSort(v: string | null): v is ListingSort {
   return LISTING_SORT_OPTIONS.some((o) => o.value === v)
 }
+
+/** /shop (all patterns) starts with a mix of categories; every other listing starts with the newest. */
+type ShopSort = ListingSort | 'mixed'
 
 const SORT_LABELS: Record<ListingSort, string> = {
   newest: 'Newest',
@@ -92,7 +96,8 @@ export function Shop({
   const bundleFilter = searchParams?.get('bundle') === '1'
   const saleFilter = searchParams?.get('sale') === '1'
   const sortParam = searchParams?.get('sort')
-  const sort: ListingSort = isListingSort(sortParam) ? sortParam : 'newest'
+  const defaultSort: ShopSort = categorySlug || forcedPrice ? 'newest' : 'mixed'
+  const sort: ShopSort = isListingSort(sortParam) ? sortParam : defaultSort
   const pageParam = Number.parseInt(searchParams?.get('page') ?? '1', 10)
   const page = Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1
 
@@ -218,8 +223,8 @@ export function Shop({
   const countsForSort = sort === 'best-selling' ? purchaseCounts : EMPTY_PURCHASE_COUNTS
 
   const sortedProducts = useMemo(
-    () => sortProductsByListingSort(products, sort, countsForSort),
-    [products, sort, countsForSort],
+    () => (sort === 'mixed' ? mixOrder(products, categories) : sortProductsByListingSort(products, sort, countsForSort)),
+    [products, categories, sort, countsForSort],
   )
 
   // Before the full list arrives, the server-provided total keeps the page links visible (and crawlable).
@@ -274,9 +279,9 @@ export function Shop({
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const setSort = (next: ListingSort) => {
+  const setSort = (next: ShopSort) => {
     setSearchParams((params) => {
-      if (next === 'newest') params.delete('sort')
+      if (next === defaultSort) params.delete('sort')
       else params.set('sort', next)
       params.delete('page')
       return params
@@ -289,29 +294,6 @@ export function Shop({
       const serialized = serializeSkillLevels(next)
       if (serialized) p.set('level', serialized)
       else p.delete('level')
-      p.delete('page')
-      return p
-    })
-  }
-
-  const toggleBundle = () => {
-    setSearchParams((p) => {
-      if (p.get('bundle') === '1') p.delete('bundle')
-      else p.set('bundle', '1')
-      p.delete('page')
-      return p
-    })
-  }
-
-  const toggleFreeQuick = () => {
-    // On the dedicated free page the price is part of the path: the chip leaves it for the full shop.
-    if (forcedPrice) {
-      goShop('/shop')
-      return
-    }
-    setSearchParams((p) => {
-      if (p.get('price') === 'free') p.delete('price')
-      else p.set('price', 'free')
       p.delete('page')
       return p
     })
@@ -364,229 +346,128 @@ export function Shop({
     if (filterDraft.price) qs.set('price', filterDraft.price)
     if (filterDraft.sale) qs.set('sale', '1')
     if (filterDraft.bundle) qs.set('bundle', '1')
-    if (sort !== 'newest') qs.set('sort', sort)
+    if (sort !== 'mixed' && sort !== 'newest') qs.set('sort', sort)
     const q = qs.toString()
     const path = filterDraft.categorySlug ? `/shop/${filterDraft.categorySlug}` : '/shop'
     setFiltersOpen(false)
     goShop(q ? `${path}?${q}` : path)
   }
 
-  const hasBundlesCategory = parentCategories.some((c) => c.name.trim().toLowerCase() === 'bundles')
+  const isAllPatterns = !categorySlug && !forcedPrice
 
-  /** Category row “All patterns” — active when not on a category / free / sale path. */
-  const isAllPatterns = !categorySlug && priceFilter !== 'free' && !saleFilter && categorySlug !== 'sale'
-  const isFreePill = priceFilter === 'free'
-
-  const skillPillClass = (level: ListingSkillLevel, active: boolean) => {
-    if (!active) return 'border-border bg-surface text-ink'
-    if (level === 'beginner')
-      return 'border-transparent bg-[var(--color-skill-beginner-soft)] text-[var(--color-skill-beginner-ink)]'
-    if (level === 'intermediate')
-      return 'border-transparent bg-[var(--color-skill-intermediate-soft)] text-[var(--color-skill-intermediate-ink)]'
-    return 'border-transparent bg-[var(--color-skill-advanced-soft)] text-[var(--color-skill-advanced-ink)]'
+  // Counts next to each filter. They describe the list on this page (this category, or the free patterns).
+  const facetPool = useMemo(() => {
+    const pool = facets ?? []
+    const ids = currentCategory
+      ? new Set([currentCategory.id, ...categories.filter((c) => c.parent_id === currentCategory.id).map((c) => c.id)])
+      : null
+    return pool.filter((p) => (!ids || (p.category_id && ids.has(p.category_id))) && (!forcedPrice || Number(p.price) === 0))
+  }, [facets, currentCategory, categories, forcedPrice])
+  const countOf = (test: (p: Product) => boolean) => (facetPool.length > 0 ? facetPool.filter(test).length : null)
+  const setPrice = (value: 'free' | 'paid' | null) => {
+    setSearchParams((p) => {
+      if (value) p.set('price', value)
+      else p.delete('price')
+      p.delete('page')
+      return p
+    })
   }
 
   return (
-    <div className="bg-bg min-h-[50vh]">
-      <div className="max-w-site w-full mx-auto page-gutter py-8 md:py-10">
-        <nav className="text-[13px] text-muted mb-2 flex items-center gap-1.5 flex-wrap">
-          <Link href="/" className="hover:text-ink">
-            Home
-          </Link>
+    <div className="n-in min-h-[50vh]">
+      <div className="pb-16 pt-5">
+        <nav className="n-crumb !pt-0" aria-label="Breadcrumb">
+          <Link href="/">Home</Link>
           <span aria-hidden>›</span>
-          <span className="text-ink">Shop</span>
+          {categorySlug || forcedPrice ? (
+            <>
+              <Link href="/shop">All patterns</Link>
+              <span aria-hidden>›</span>
+              <span>{forcedPrice ? 'Free patterns' : currentCategory?.name ?? initialCategoryName ?? displayTitle}</span>
+            </>
+          ) : (
+            <span>All patterns</span>
+          )}
         </nav>
 
-        <h1 className="type-h1 text-ink mb-2">{displayTitle}</h1>
-        {introText && page === 1 && levels.length === 0 && (!priceFilter || !!forcedPrice) && !bundleFilter && !saleFilter ? (
-          <p className="mb-4 max-w-[68ch] whitespace-pre-line text-[14px] leading-[1.75] text-muted">{introText}</p>
-        ) : null}
-        <p className="text-[13px] text-muted mb-4 md:mb-5" aria-live="polite">
-          {filterFetching ? 'Updating…' : showingLabel}
-          {activeFilterCount > 0 && !initialLoading ? (
-            <>
-              {' · '}
-              <button type="button" onClick={clearAllFilters} className="text-primary font-semibold hover:underline">
-                Clear all
-              </button>
-            </>
-          ) : null}
-        </p>
+        <div className="n-ph1">
+          <h1>{displayTitle}</h1>
+          {introText && page === 1 && unfiltered ? <p className="whitespace-pre-line">{introText}</p> : null}
+        </div>
 
-        {/* Category pills — scroll sideways on phones and tablets too (real links, so they stay crawlable) */}
-        <div
-          className="scrollbar-none -mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-1 pr-12"
-          style={{
-            WebkitMaskImage: 'linear-gradient(to right, #000 calc(100% - 56px), transparent)',
-            maskImage: 'linear-gradient(to right, #000 calc(100% - 56px), transparent)',
-          }}
-        >
-          <FilterPill
-            active={isAllPatterns}
-            onClick={() => {
-              const qs = new URLSearchParams(searchParams?.toString() ?? '')
-              qs.delete('page')
-              const q = qs.toString()
-              goShop(q ? `/shop?${q}` : '/shop')
-            }}
-          >
+        {/* Categories: real links, so they stay crawlable */}
+        <nav className="n-chips" aria-label="Categories">
+          <Link href="/shop" className="n-chip" aria-current={isAllPatterns ? 'page' : undefined}>
             All patterns
-          </FilterPill>
-          {parentCategories.map((c) => (
-            <FilterPill
-              key={c.id}
-              active={categorySlug === c.slug}
-              href={`/shop/${c.slug}`}
-              onNavigate={goShop}
-            >
-              {c.name}
-            </FilterPill>
-          ))}
-          <FilterPill
-            active={isFreePill}
-            onClick={() => {
-              if (isFreePill && forcedPrice) {
-                goShop('/shop')
-              } else if (isFreePill) {
-                setSearchParams((p) => {
-                  p.delete('price')
-                  p.delete('page')
-                  return p
-                })
-              } else {
-                goShop('/free-crochet-patterns')
-              }
-            }}
-          >
+          </Link>
+          <Link href="/free-crochet-patterns" className="n-chip" aria-current={forcedPrice ? 'page' : undefined}>
             Free patterns
-          </FilterPill>
-        </div>
+          </Link>
+          {parentCategories.map((c) => (
+            <Link key={c.id} href={`/shop/${c.slug}`} className="n-chip" aria-current={categorySlug === c.slug ? 'page' : undefined}>
+              {c.name}
+            </Link>
+          ))}
+        </nav>
 
-        {/* Desktop skill / offers row — laptop */}
-        <div className="hidden lg:flex flex-wrap items-center gap-2 mb-5">
-          {(['beginner', 'intermediate', 'advanced'] as const).map((level) => {
-            const active = levels.includes(level)
-            return (
-              <button
-                key={level}
-                type="button"
-                onClick={() => onToggleLevel(level)}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-[13px] font-medium ${skillPillClass(level, active)}`}
-              >
-                {active ? <CheckIcon /> : null}
-                {level.charAt(0).toUpperCase() + level.slice(1)}
-              </button>
-            )
-          })}
-          {!hasBundlesCategory && (
-            <>
-            <span className="w-px h-5 bg-border mx-1" aria-hidden />
-            <button
-              type="button"
-              onClick={toggleBundle}
-              className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-[13px] font-medium ${
-                bundleFilter ? 'border-transparent bg-primary-soft text-primary' : 'border-border bg-surface text-ink'
-              }`}
-            >
-              {bundleFilter ? <CheckIcon /> : null}
-              Bundles
-            </button>
-            </>
-          )}
-          <div className="flex-1 min-w-2" />
-          <button
-            type="button"
-            onClick={openFilters}
-            className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 text-[13px] font-medium text-ink hover:bg-surface-warm"
-          >
-            <FilterGlyph />
-            More filters
-          </button>
-          <label className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 text-[13px] font-medium text-ink">
-            <span className="text-muted">Sort:</span>
-            <select
-              value={sort}
-              onChange={(e) => setSort(e.target.value as ListingSort)}
-              className="bg-transparent focus:outline-none cursor-pointer"
-            >
-              {LISTING_SORT_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {SORT_LABELS[opt.value]}
-                </option>
+        <div className="n-shop">
+          <aside className="n-side" aria-label="Filters">
+            <fieldset>
+              <legend>Skill level</legend>
+              {(['beginner', 'intermediate', 'advanced'] as const).map((level) => (
+                <label key={level}>
+                  <input type="checkbox" checked={levels.includes(level)} onChange={() => onToggleLevel(level)} />
+                  {level.charAt(0).toUpperCase() + level.slice(1)}
+                  <span>{countOf((p) => p.skill_level === level)}</span>
+                </label>
               ))}
-            </select>
-          </label>
-        </div>
-
-        {/* Mobile + tablet: Filters + Sort */}
-        <div className="lg:hidden flex gap-2 mb-3">
-          <button
-            type="button"
-            onClick={openFilters}
-            className="flex-1 inline-flex items-center justify-center gap-2 min-h-11 rounded-lg border border-border bg-surface text-[13px] font-semibold text-ink"
-          >
-            <FilterGlyph />
-            Filters
-            {activeFilterCount > 0 ? (
-              <span className="min-w-5 h-5 px-1 rounded-lg bg-primary text-white text-[12px] flex items-center justify-center">
-                {activeFilterCount}
-              </span>
-            ) : null}
-          </button>
-          <label className="flex-1 inline-flex items-center justify-center gap-2 min-h-11 rounded-lg border border-border bg-surface text-[13px] font-semibold text-ink px-3">
-            <select
-              value={sort}
-              onChange={(e) => setSort(e.target.value as ListingSort)}
-              className="bg-transparent focus:outline-none cursor-pointer w-full text-center"
-              aria-label="Sort"
-            >
-              {LISTING_SORT_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.mobileLabel}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        {/* Mobile + tablet quick pills */}
-        <div className="lg:hidden flex gap-2 overflow-x-auto pb-4 -mx-1 px-1 scrollbar-none">
-          {(['beginner', 'intermediate', 'advanced'] as const).map((level) => {
-            const active = levels.includes(level)
-            return (
-              <button
-                key={level}
-                type="button"
-                onClick={() => onToggleLevel(level)}
-                className={`shrink-0 inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3.5 text-[13px] font-medium whitespace-nowrap ${skillPillClass(level, active)}`}
-              >
-                {active ? <CheckIcon /> : null}
-                {level.charAt(0).toUpperCase() + level.slice(1)}
+            </fieldset>
+            {!forcedPrice && (
+              <fieldset>
+                <legend>Price</legend>
+                {(
+                  [
+                    [null, 'All', () => true],
+                    ['free', 'Free', (p: Product) => Number(p.price) === 0],
+                    ['paid', 'Paid', (p: Product) => Number(p.price) > 0],
+                  ] as const
+                ).map(([value, label, test]) => (
+                  <label key={label}>
+                    <input type="radio" name="shop-price" checked={(priceFilter ?? null) === value} onChange={() => setPrice(value)} />
+                    {label}
+                    <span>{countOf(test)}</span>
+                  </label>
+                ))}
+              </fieldset>
+            )}
+            {activeFilterCount > 0 && (
+              <button type="button" onClick={clearAllFilters} className="n-more">
+                Clear all filters
               </button>
-            )
-          })}
-          <button
-            type="button"
-            onClick={toggleFreeQuick}
-            className={`shrink-0 inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3.5 text-[13px] font-medium whitespace-nowrap ${
-              isFreePill ? 'border-transparent bg-primary-soft text-primary' : 'border-border bg-surface text-ink'
-            }`}
-          >
-            {isFreePill ? <CheckIcon /> : null}
-            Free
-          </button>
-          <button
-            type="button"
-            onClick={toggleBundle}
-            className={`shrink-0 inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3.5 text-[13px] font-medium whitespace-nowrap ${
-              bundleFilter ? 'border-transparent bg-primary-soft text-primary' : 'border-border bg-surface text-ink'
-            }`}
-          >
-            {bundleFilter ? <CheckIcon /> : null}
-            Bundles
-          </button>
-        </div>
+            )}
+          </aside>
 
+          <div>
+            <div className="n-tools">
+              <p aria-live="polite">{filterFetching ? 'Updating…' : showingLabel}</p>
+              <button type="button" onClick={openFilters} className="n-filterbtn">
+                <FilterGlyph />
+                Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+              </button>
+              <label className="inline-flex items-center gap-2">
+                <span className="max-sm:sr-only">Sort by</span>
+                <select value={sort} onChange={(e) => setSort(e.target.value as ShopSort)} className="n-field">
+                  {defaultSort === 'mixed' && <option value="mixed">A bit of everything</option>}
+                  {LISTING_SORT_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {SORT_LABELS[opt.value]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+        <h2 className="sr-only">Patterns</h2>
         <div aria-busy={filterFetching || undefined}>
           {initialLoading ? (
             <ProductGridSkeleton variant="shop" count={8} />
@@ -637,6 +518,8 @@ export function Shop({
             </>
           )}
         </div>
+          </div>
+        </div>
       </div>
 
       {filtersOpen && (
@@ -664,59 +547,6 @@ export function Shop({
         </>
       )}
     </div>
-  )
-}
-
-function FilterPill({
-  active,
-  children,
-  href,
-  onNavigate,
-  onClick,
-}: {
-  active: boolean
-  children: ReactNode
-  href?: string
-  onNavigate?: (href: string) => void
-  onClick?: () => void
-}) {
-  const className = `inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border min-h-11 px-3.5 text-[13px] font-medium transition-colors ${
-    active ? 'border-transparent bg-primary text-white' : 'border-border bg-surface text-ink hover:bg-surface-warm'
-  }`
-  if (href && onNavigate) {
-    return (
-      <Link
-        href={href}
-        onClick={(e) => {
-          e.preventDefault()
-          onNavigate(href)
-        }}
-        className={className}
-      >
-        {active ? <CheckIcon light /> : null}
-        {children}
-      </Link>
-    )
-  }
-  return (
-    <button type="button" onClick={onClick} className={className}>
-      {active ? <CheckIcon light /> : null}
-      {children}
-    </button>
-  )
-}
-
-function CheckIcon({ light = false }: { light?: boolean }) {
-  return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path
-        d="M5 12.5l5 5L20 7"
-        stroke={light ? 'currentColor' : 'currentColor'}
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
   )
 }
 

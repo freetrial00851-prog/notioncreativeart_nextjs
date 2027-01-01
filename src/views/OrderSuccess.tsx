@@ -419,7 +419,7 @@ function OrderSuccessAccount({ hideOwnerCopyPlaceholders = false }: { hideOwnerC
                         </Link>
                         <div className="mt-1.5 flex flex-wrap items-center gap-2">
                           {p.skill_level && <LevelBadge level={p.skill_level} />}
-                          <span className="text-[14px] md:text-[12px] text-muted">{fileLabel(p.pdf_pages)}</span>
+                          <span className="text-[14px] md:text-[14px] text-muted">{fileLabel(p.pdf_pages)}</span>
                         </div>
                       </div>
                     </div>

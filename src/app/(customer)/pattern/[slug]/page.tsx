@@ -6,7 +6,6 @@ import { buildBreadcrumbListJsonLd, buildMetadata, buildProductJsonLd, clampDesc
 import { getCategoryById, getProductBySlug, getRedirectSlug, getRelatedProducts } from '@/lib/data/products'
 import { getApprovedReviews, getProductReviewStats } from '@/lib/data/reviews'
 import { deriveVariantUrl } from '@/lib/imageVariants'
-import { isVercelProduction } from '@/lib/env'
 import { jsonLdString } from '@/lib/jsonLd'
 import { getSiteSeoContext } from '@/lib/seoSettings'
 import { ProductDetail } from '@/views/ProductDetail'
@@ -161,7 +160,6 @@ export default async function PatternPage({ params }: Props) {
         initialProduct={product}
         initialRelated={related}
         initialCategory={categoryForPage}
-        hideOwnerCopyPlaceholders={isVercelProduction()}
       />
     </>
   )

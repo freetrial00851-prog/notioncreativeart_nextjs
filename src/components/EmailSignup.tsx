@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { subscribeToNewsletter, useNewsletterSubscribed } from '@/lib/newsletter'
 
-/** Newsletter band — pink, centered, underline field (reference). Remembers a successful signup. */
+/** Email sign-up. Remembers a successful signup. */
 export function EmailSignup() {
   const [email, setEmail] = useState('')
   const subscribed = useNewsletterSubscribed()
@@ -21,61 +21,43 @@ export function EmailSignup() {
   }
 
   return (
-    <section className="bg-pink-soft text-ink">
-      <div className="mx-auto max-w-site page-gutter py-14 text-center md:py-[70px]">
-        <p className="eyebrow justify-center text-ink">Notes from our creative corner</p>
-        <h2 className="mx-auto my-4 max-w-3xl font-heading text-[clamp(35px,4vw,52px)] font-semibold leading-[1.12] tracking-[-0.01em]">
-          {subscribed ? "You're on the list." : 'A little inspiration in your inbox.'}
-        </h2>
-        <p className="mx-auto max-w-md text-[13px] leading-[1.8] text-muted">
-          {subscribed
-            ? 'Thanks for joining. New patterns and the occasional treat will land in your inbox.'
-            : 'New patterns, creative ideas, and occasional treats. No clutter, just the good stuff.'}
-        </p>
-
-        {subscribed ? (
-          <p role="status" className="mx-auto mt-6 inline-flex items-center gap-3 rounded-md bg-ink px-5 py-3 text-[12px] font-semibold uppercase tracking-[0.06em] text-white">
-            <span aria-hidden>✓</span> Subscribed
+    <section className="n-sec">
+      <div className="n-in n-news">
+        <div>
+          <h2>{subscribed ? "You're on the list" : 'New patterns by email'}</h2>
+          <p className="n-soft mt-2">
+            {subscribed ? 'Thank you. New patterns will come to your inbox.' : 'We write when there is something new to make. Unsubscribe at any time.'}
           </p>
-        ) : (
-          <form
-            onSubmit={onSubmit}
-            className="mx-auto mt-6 flex max-w-[470px] items-end border-b-2 border-ink focus-within:border-violet"
-          >
-            <label className="sr-only" htmlFor="email-signup">
-              Email address
-            </label>
-            <input
-              id="email-signup"
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Your email address"
-              className="min-h-12 min-w-0 flex-1 bg-transparent px-0.5 text-[16px] text-ink placeholder:text-muted !outline-none md:text-[13px]"
-            />
-            <button
-              type="submit"
-              disabled={submitting}
-              className="inline-flex min-h-11 shrink-0 items-center px-2 text-[12px] font-bold uppercase tracking-[0.06em] text-ink transition-colors hover:text-violet disabled:opacity-50"
-            >
-              {submitting ? 'Joining…' : 'Join the list ↗'}
-            </button>
-          </form>
-        )}
-        {error && (
-          <p role="alert" className="mt-3 text-[12px] font-medium text-sale">
-            {error}
-          </p>
-        )}
+        </div>
         {!subscribed && (
-          <p className="mt-4 text-[12px] text-muted">
-            Unsubscribe anytime. Read our{' '}
-            <Link href="/privacy" className="underline underline-offset-2 hover:text-ink">
-              privacy policy
-            </Link>
-            .
-          </p>
+          <div>
+            <form onSubmit={onSubmit}>
+              <label className="sr-only" htmlFor="email-signup">
+                Email address
+              </label>
+              <input
+                id="email-signup"
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Your email address"
+                className="n-field"
+              />
+              <button type="submit" disabled={submitting} className="n-btn">
+                {submitting ? 'Joining…' : 'Sign up'}
+              </button>
+            </form>
+            {error && (
+              <p role="alert" className="mt-2 text-sale">
+                {error}
+              </p>
+            )}
+            <p className="n-soft mt-2">
+              <Link href="/privacy" className="underline underline-offset-4">Privacy policy</Link>
+            </p>
+          </div>
         )}
       </div>
     </section>

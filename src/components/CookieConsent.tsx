@@ -36,8 +36,8 @@ export function CookieConsent() {
       root.style.removeProperty('--cookie-h')
       return
     }
-    // Only the phone bar spans the bottom of the screen; the desktop card sits in the corner and blocks nothing.
-    const sync = () => root.style.setProperty('--cookie-h', window.matchMedia('(min-width: 768px)').matches ? '0px' : `${el.offsetHeight}px`)
+    // Phone: a bar along the bottom. Desktop: a card in the right corner (16px up), under the chat button and the cart drawer.
+    const sync = () => root.style.setProperty('--cookie-h', window.matchMedia('(min-width: 768px)').matches ? `${el.offsetHeight + 16}px` : `${el.offsetHeight}px`)
     sync()
     const ro = new ResizeObserver(sync)
     ro.observe(el)
@@ -61,26 +61,26 @@ export function CookieConsent() {
       ref={barRef}
       role="region"
       aria-label="Cookie preferences"
-      className="cookie-bar fixed bottom-0 left-0 right-0 z-[60] bg-canvas border-t border-line px-4 py-2 md:bottom-4 md:left-4 md:right-auto md:max-w-[440px] md:rounded-xl md:border md:px-5 md:py-4 md:shadow-card"
+      className="cookie-bar fixed bottom-0 left-0 right-0 z-[60] bg-canvas border-t border-line px-4 py-2 md:bottom-4 md:left-auto md:right-4 md:z-40 md:max-w-[440px] md:rounded-xl md:border md:px-5 md:py-4 md:shadow-card"
     >
       <div className="max-w-site w-full mx-auto flex flex-col items-stretch gap-2 md:gap-3">
-        <p className="text-[12px] text-ink-soft flex-1 leading-snug md:text-[13px] md:leading-relaxed">
+        <p className="flex-1 text-[0.95rem] leading-snug text-ink-soft">
           <span className="md:hidden">Cookies for analytics and Pinterest ads, only if you accept. </span>
           <span className="hidden md:inline">We use cookies for site analytics and to measure Pinterest ads, only if you accept. Declining does not affect shopping. </span>
           <a href="/privacy" className="underline underline-offset-2 hover:text-ink">Privacy Policy</a>
         </p>
-        <div className="grid w-full grid-cols-2 gap-2 md:flex md:w-auto md:shrink-0 md:gap-3">
+        <div className="grid w-full grid-cols-2 gap-2 md:gap-3">
           <button
             onClick={() => choose('rejected')}
-            className="min-h-10 px-6 bg-ink text-canvas text-[12px] tracking-[0.1em] rounded-lg hover:opacity-85 transition-opacity md:min-h-11"
+            className="min-h-11 rounded-[14px] border-2 border-ink bg-white px-6 font-bold text-ink hover:bg-ink hover:text-white"
           >
-            REJECT
+            Reject
           </button>
           <button
             onClick={() => choose('accepted')}
-            className="min-h-10 px-6 bg-ink text-canvas text-[12px] tracking-[0.1em] rounded-lg hover:opacity-85 transition-opacity md:min-h-11"
+            className="min-h-11 rounded-[14px] border-2 border-primary bg-primary px-6 font-bold text-white hover:border-primary-hover hover:bg-primary-hover"
           >
-            ACCEPT
+            Accept
           </button>
         </div>
       </div>

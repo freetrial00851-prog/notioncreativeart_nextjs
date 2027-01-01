@@ -6,7 +6,7 @@ export const grannySquareGuide: Guide = {
   description:
     'Learn how to crochet a classic granny square in US terms, with exact stitch counts for rounds 1 to 4, fixes for wavy edges, and two ways to join squares.',
   datePublished: '2026-11-02',
-  dateModified: '2026-11-05',
+  dateModified: '2027-01-01',
   author: 'Notion Creative Art',
   related: ['how-to-double-crochet', 'how-to-change-colors-in-crochet', 'simple-crochet-blanket-for-beginners', 'uk-to-us-crochet-terms-conversion', 'how-to-crochet-in-the-round'],
   body: [
@@ -40,7 +40,7 @@ export const grannySquareGuide: Guide = {
         `Chain 3. This counts as your first double crochet.`,
         `Work 2 dc into the ring. You now have 3 dc, counting the chain 3.`,
         `Chain 2. This is the first corner space.`,
-        `Work 3 dc into the ring, then chain 2. Repeat this 3 more times, so there are 4 groups of 3 dc and 4 corner spaces. The last chain 2 is the fourth corner.`,
+        `Work 3 dc into the ring, then chain 2. Repeat this 2 more times, so there are 4 groups of 3 dc and 4 corner spaces. The last chain 2 is the fourth corner.`,
         `Join with a slip stitch to the top of the starting chain 3.`,
       ],
     },

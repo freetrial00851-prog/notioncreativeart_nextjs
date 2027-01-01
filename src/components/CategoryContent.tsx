@@ -1,3 +1,4 @@
+import { Fold } from '@/components/Fold'
 import { GuideBody } from '@/components/guides/GuideBody'
 import { CollapsibleContent } from '@/components/CollapsibleContent'
 import { getCategoryContent } from '@/lib/categoryContent'
@@ -14,8 +15,8 @@ export function CategoryContent({ slug }: { slug: string }) {
   const intro = content.body.slice(0, cut)
   const rest = content.body.slice(cut)
   return (
-    <section aria-label="About this category" className="border-t border-border bg-surface-warm">
-      <div className="mx-auto max-w-[820px] page-gutter py-10 md:py-14">
+    <section aria-label="About this category" className="n-sec n-sand">
+      <div className="n-in n-essay">
         <GuideBody blocks={intro} />
         {(rest.length > 0 || (content.faq && content.faq.length > 0)) && (
           <CollapsibleContent>
@@ -23,16 +24,13 @@ export function CategoryContent({ slug }: { slug: string }) {
               <GuideBody blocks={rest} />
               {content.faq && content.faq.length > 0 && (
                 <div className="mt-10">
-                  <h2 className="pt-4 font-heading text-[26px] leading-tight text-ink md:text-[30px]">Frequently asked questions</h2>
-                  <dl className="mt-4 space-y-5 text-[15px] leading-relaxed md:text-[16px]">
-                    {content.faq.map((f) => (
-                      <div key={f.q}>
-                        <dt className="font-semibold text-ink">{f.q}</dt>
-                        <dd className="mt-1 text-muted">{f.a}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </div>
+                <h2 className="mb-2 text-[1.7rem]">Frequently asked questions</h2>
+                {content.faq.map((f) => (
+                  <Fold key={f.q} title={f.q}>
+                    <p>{f.a}</p>
+                  </Fold>
+                ))}
+              </div>
               )}
             </div>
           </CollapsibleContent>

@@ -661,7 +661,7 @@ function Downloads({ hideOwnerCopyPlaceholders }: { hideOwnerCopyPlaceholders: b
                     )}
                     <div className="mt-1.5 flex flex-col items-start gap-1.5 md:flex-row md:flex-wrap md:items-center md:gap-2">
                       {product?.skill_level && <LevelBadge level={product.skill_level} />}
-                      <span className="text-[14px] md:text-[12px] text-muted">
+                      <span className="text-[14px] md:text-[14px] text-muted">
                         {fileLabel(product?.pdf_pages)} · Bought {formatShortDate(p.purchase_date)}
                       </span>
                     </div>

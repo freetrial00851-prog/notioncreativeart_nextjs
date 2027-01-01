@@ -2,16 +2,12 @@ import type { ReactNode } from 'react'
 
 type Variant = 'featured' | 'shop' | 'wishlist' | 'related'
 
-/**
- * Responsive product grid — DESIGN_SPEC §3.7.
- * featured/shop/related: 2 / 2 / 4 cols (mobile / tablet / laptop)
- * wishlist: 2 / 2 / 3
- */
+/** Responsive product grid: 2 columns on phones, 3 on tablets, 4 on laptops (the shop has a sidebar, so it stays at 3). */
 const GRID: Record<Variant, string> = {
-  featured: 'grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-x-3 gap-y-7 md:gap-x-5 md:gap-y-9',
-  shop: 'grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-x-3 gap-y-7 md:gap-x-5 md:gap-y-9',
-  related: 'grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-x-3 gap-y-7 md:gap-x-5 md:gap-y-9',
-  wishlist: 'grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-x-3 gap-y-7 md:gap-x-5 md:gap-y-9',
+  featured: 'n-grid',
+  shop: 'n-grid',
+  related: 'n-grid',
+  wishlist: 'n-grid',
 }
 
 export function PatternGrid({

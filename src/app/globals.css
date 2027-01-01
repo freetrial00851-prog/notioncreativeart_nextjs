@@ -1,54 +1,53 @@
 @import "tailwindcss";
+@import "./storefront.css" layer(components);
 
 @theme {
   /* ── DESIGN_SPEC.md tokens (eyedropper-refined from design-reference PNGs) ── */
 
-  /* Colourful landing page palette */
-  /* Warm craft palette (research: Mailchimp / Flodesk / Gumroad patterns):
-     warm cocoa ink, ONE hot accent (tomato), pastel bands for colour. */
-  --color-navy: #2A1B14;        /* cocoa — the one dark band + footer */
-  --color-violet: #B4476C;      /* raspberry — small decorative marks */
-  --color-coral: #B9472F;       /* tomato — accent text/underlines (4.9:1 on white) */
-  --color-sun: #EFE0BC;         /* marigold — hero/free panels, badges */
-  --color-pink: #F2E5E0;
-  --color-pink-soft: #F8F1EE;
-  --color-aqua: #E1ECF3;        /* powder blue */
-  --color-lilac: #EAE3F3;
-  --color-butter: #F9F0D3;
-  --color-peach: #FBEEE6;
+  /* NCA 2027: blue is for actions, apricot and sand are backgrounds, ink is text and the footer. */
+  --color-navy: #1C2136;
+  --color-violet: #2B3FA8;
+  --color-coral: #2B3FA8;
+  --color-sun: #FFC48C;
+  --color-pink: #FFF4EA;
+  --color-pink-soft: #FFF4EA;
+  --color-aqua: #F5F4F3;        /* powder blue */
+  --color-lilac: #F5F4F3;
+  --color-butter: #FFF4EA;
+  --color-peach: #FFF4EA;
 
-  /* Refined geometry: small, consistent radii (6-12px) */
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 10px;
-  --radius-2xl: 12px;
-  --radius-3xl: 16px;
+  /* Radii */
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+  --radius-2xl: 16px;
+  --radius-3xl: 20px;
 
-  --color-primary: #2A1B14;
-  --color-primary-hover: #4A3326;
-  --color-primary-soft: #F3EEE8;
+  --color-primary: #2B3FA8;
+  --color-primary-hover: #1F2E80;
+  --color-primary-soft: #EEF0FA;
   --color-primary-contrast: #FFFFFF;
 
   /* Logo / star orange (DESIGN_SPEC "accent") — do NOT alias nav CTAs here;
      legacy `accent` below stays mapped to primary navy so existing UI keeps working. */
-  --color-logo-accent: #B9472F;
-  --color-brand-orange: #B9472F;
+  --color-logo-accent: #FFC48C;
+  --color-brand-orange: #E58A35;
 
   --color-background: #FFFFFF;
   --color-bg: #FFFFFF;
   --color-surface: #FFFFFF;
-  --color-surface-warm: #F6F2EC;
-  --color-surface-soft: #FCF9F7;
+  --color-surface-warm: #FFF4EA;
+  --color-surface-soft: #F5F4F3;
   --color-surface-card: #FFFFFF;
   --color-card: #FFFFFF;
-  --color-border: #E3DDD5;
-  --color-footer: #2A1B14;
+  --color-border: #E6E3E0;
+  --color-footer: #1C2136;
 
-  --color-text: #2A1B14;
-  --color-muted: #5C524B;
-  --color-text-muted: #5C524B;
-  --color-muted-light: #7D6E64;
-  --color-field-border: #8F8077;
+  --color-text: #1C2136;
+  --color-muted: #565C74;
+  --color-text-muted: #565C74;
+  --color-muted-light: #6B7087;
+  --color-field-border: #918C8F;
 
   --color-gold: #F5A300;
   --color-star: #F5A300;
@@ -56,27 +55,27 @@
   /* Discounted price (Etsy-style green); the struck-through old price uses --color-sale (red). */
   --color-deal: #1B7F3A;
   --color-sale-dark: #D92D20;
-  --color-free: #2A1B14;
+  --color-free: #0B6A50;
   --color-success-bg: #F5F5F5;
   --color-error: #B94A48;
   --color-error-dark: #963A38;
-  --color-skeleton: #EFE5D6;
-  --color-sage: #A9C3A0;
-  --color-sage-soft: #E3EEDD;
-  --color-sage-ink: #2F4A2D;
+  --color-skeleton: #EFEDEB;
+  --color-sage: #FFC48C;
+  --color-sage-soft: #FFF4EA;
+  --color-sage-ink: #1C2136;
 
   /* Pattern card placeholder tints */
-  --color-tint-sage: #DDE9D8;
-  --color-tint-lavender: #EADFF0;
-  --color-tint-cream: #F1E7D8;
-  --color-tint-peach: #F8E3D6;
+  --color-tint-sage: #F5F4F3;
+  --color-tint-lavender: #F5F4F3;
+  --color-tint-cream: #F5F4F3;
+  --color-tint-peach: #F5F4F3;
 
   /* Legacy aliases — accent* = primary navy (historical CTA token) */
   --color-accent: var(--color-primary);
   --color-accent-hover: var(--color-primary-hover);
   --color-accent-soft: var(--color-primary-soft);
-  --color-secondary: #2A1B14;
-  --color-secondary-soft: #FFF1EA;
+  --color-secondary: #1C2136;
+  --color-secondary-soft: #FFF4EA;
   --color-canvas: var(--color-background);
   --color-linen: var(--color-background);
   --color-ink: var(--color-text);
@@ -96,29 +95,29 @@
   --color-sale-red: var(--color-sale);
 
   /* Skill pills — DESIGN_SPEC §2 */
-  --color-skill-beginner-soft: #F9F0D3;
-  --color-skill-beginner-ink: #4A3A00;
-  --color-skill-intermediate-soft: #F6E1D6;
-  --color-skill-intermediate-ink: #5A2410;
-  --color-skill-advanced-soft: #2A1B14;
+  --color-skill-beginner-soft: #FFF4EA;
+  --color-skill-beginner-ink: #1C2136;
+  --color-skill-intermediate-soft: #FFE0C2;
+  --color-skill-intermediate-ink: #1C2136;
+  --color-skill-advanced-soft: #1C2136;
   --color-skill-advanced-ink: #FFFFFF;
 
-  /* Fonts — Nunito body/UI; Fraunces headings and logo; Caveat notes */
-  --font-display: var(--font-nunito), 'Avenir Next', Avenir, 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', sans-serif;
-  --font-subheading: var(--font-nunito), 'Avenir Next', Avenir, 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', sans-serif;
-  --font-body: var(--font-nunito), 'Avenir Next', Avenir, 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', sans-serif;
-  --font-mono: var(--font-nunito), 'Avenir Next', Avenir, 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', sans-serif;
-  --font-heading: var(--font-fraunces), Georgia, 'Times New Roman', serif;
-  --font-logo: var(--font-fraunces), Georgia, serif;
-  --font-hand: var(--font-caveat), 'Segoe Print', cursive;
+  /* Fonts: Lexend for headings, Nunito Sans for everything else */
+  --font-display: var(--font-nunito-sans), 'Avenir Next', Avenir, 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', sans-serif;
+  --font-subheading: var(--font-nunito-sans), 'Avenir Next', Avenir, 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', sans-serif;
+  --font-body: var(--font-nunito-sans), 'Avenir Next', Avenir, 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', sans-serif;
+  --font-mono: var(--font-nunito-sans), 'Avenir Next', Avenir, 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', sans-serif;
+  --font-heading: var(--font-lexend), var(--font-nunito-sans), 'Segoe UI', sans-serif;
+  --font-logo: var(--font-lexend), sans-serif;
+  --font-hand: var(--font-body);
 
   /* Content column — ~1200px laptop (DESIGN_SPEC §1) */
-  --max-width-site: 1600px;
+  --max-width-site: 1280px;
 
   /* Soft card shadow (DESIGN_SPEC §2) */
-  --shadow-card: 0 1px 2px rgba(42,27,20,.05), 0 4px 14px rgba(42,27,20,.06);
-  --shadow-card-hover: 0 2px 4px rgba(42,27,20,.06), 0 12px 28px rgba(42,27,20,.12);
-  --shadow-btn: 0 2px 0 #8C321E;
+  --shadow-card: 0 1px 2px rgba(28,33,54,.05), 0 4px 14px rgba(28,33,54,.06);
+  --shadow-card-hover: 0 2px 4px rgba(28,33,54,.06), 0 12px 28px rgba(28,33,54,.12);
+  --shadow-btn: none;
   --shadow-image: 0 2px 8px rgba(0,0,0,0.08);
 
   /* Header layout: align with Tailwind md/lg (768 / 1024) per DESIGN_SPEC §1.
@@ -132,18 +131,19 @@
   --breakpoint-design-md: 768px;
   --breakpoint-design-lg: 1024px;
 
-  --radius-card: 8px;
-  --radius-image: 8px;
+  --radius-card: 20px;
+  --radius-image: 20px;
 
   /* Shared type + spacing scale (Home/chrome first; reuse on later pages) */
   --text-body: 1rem;
   --text-meta: 0.875rem;
-  --text-h1: 2.125rem;
-  --text-h1-lg: 3rem;
-  --text-h2: 1.75rem;
-  --text-h2-lg: 2.375rem;
+  --text-h1: 2rem;
+  --text-h1-lg: 3.05rem;
+  --text-h2: 1.6rem;
+  --text-h2-lg: 2.2rem;
   --text-hero: 2.375rem;
   --text-hero-lg: 3.75rem;
+  --color-grey: #F5F4F3;
 }
 
 .mobile-nca-logo {
@@ -181,7 +181,7 @@ html {
 }
 
 @utility page-gutter {
-  padding-inline: clamp(1.25rem, 5.5vw, 5.5rem);
+  padding-inline: var(--n-g);
 }
 
 @utility section-y {
@@ -255,7 +255,7 @@ html.cookie-decided .cookie-bar { display: none; }
 
 html {
   /* Anchors and keyboard focus must never end up under the sticky header or the mobile buy bar. */
-  scroll-padding-top: 96px;
+  scroll-padding-top: 150px;
   scroll-padding-bottom: 96px;
 }
 
@@ -276,8 +276,8 @@ body {
   outline: none;
 }
 :focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
+  outline: 3px solid var(--color-ink);
+  outline-offset: 3px;
 }
 
 /* Form fields on the storefront: a border you can see (3:1) and an always-visible focus ring.
@@ -367,24 +367,6 @@ button, .btn { font-weight: 600; }
 }
 .animate-pop { animation: pop 220ms var(--ease-pop); }
 
-/* Scroll reveal: when a block scrolls into view it slides up and fades in (once).
-   Visible by default; JS "arms" only below-the-fold blocks, so SSR/no-JS never hides content.
-   Uses `translate` (not `transform`) so hover transforms keep working. */
-.js-reveal .reveal[data-armed] {
-  transition: opacity 700ms var(--ease-expo), translate 800ms var(--ease-expo);
-}
-.js-reveal .reveal[data-armed]:not(.is-in) {
-  opacity: 0;
-  translate: 0 24px;
-}
-/* Elements that already have their own transitions keep them. */
-.js-reveal .press-card.reveal[data-armed] {
-  transition: opacity 700ms var(--ease-expo), translate 800ms var(--ease-expo), scale 100ms ease-out;
-}
-.js-reveal .card-lift.reveal[data-armed] {
-  transition: opacity 700ms var(--ease-expo), translate 800ms var(--ease-expo), transform 260ms var(--ease-out), box-shadow 260ms var(--ease-out);
-}
-
 /* Hero entrance on first paint: short staggered rise. Text stays readable immediately
    (only transform on the headline, so the LCP text is never hidden). */
 @keyframes rise {
@@ -452,13 +434,13 @@ button, .btn { font-weight: 600; }
 /* Skeleton shimmer (loading only) */
 @keyframes shimmer { to { background-position: -200% 0; } }
 .skeleton-shimmer {
-  background: linear-gradient(100deg, var(--color-skeleton) 40%, #F8F1E6 50%, var(--color-skeleton) 60%) 0 0 / 200% 100%;
+  background: linear-gradient(100deg, var(--color-skeleton) 40%, #F8F7F6 50%, var(--color-skeleton) 60%) 0 0 / 200% 100%;
   animation: shimmer 1.4s linear infinite;
 }
 
 /* Craft touch: a thread underline that draws in on hover or focus */
 .yarn-link {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='6' viewBox='0 0 16 6'%3E%3Cpath d='M0 3c2-3 4-3 8 0s6 3 8 0' fill='none' stroke='%23B9472F' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='6' viewBox='0 0 16 6'%3E%3Cpath d='M0 3c2-3 4-3 8 0s6 3 8 0' fill='none' stroke='%232B3FA8' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
   background-repeat: repeat-x;
   background-position: 0 100%;
   background-size: 0 6px;
@@ -569,6 +551,67 @@ button:not(:disabled):active,
 /* Admin: softer, app-like look. Scoped tokens re-skin every legacy admin screen
    (rounded-*, border-line, bg-canvas, …) without touching the storefront. */
 .admin-theme {
+  /* The storefront palette changed in 2027; these keep every admin screen as it was. */
+  --color-navy: #2A1B14;
+  --color-violet: #B4476C;
+  --color-coral: #B9472F;
+  --color-sun: #EFE0BC;
+  --color-pink: #F2E5E0;
+  --color-pink-soft: #F8F1EE;
+  --color-aqua: #E1ECF3;
+  --color-lilac: #EAE3F3;
+  --color-butter: #F9F0D3;
+  --color-peach: #FBEEE6;
+  --color-primary-contrast: #FFFFFF;
+  --color-logo-accent: #B9472F;
+  --color-brand-orange: #B9472F;
+  --color-background: #FFFFFF;
+  --color-bg: #FFFFFF;
+  --color-surface: #FFFFFF;
+  --color-surface-warm: #F6F2EC;
+  --color-surface-soft: #FCF9F7;
+  --color-surface-card: #FFFFFF;
+  --color-card: #FFFFFF;
+  --color-footer: #2A1B14;
+  --color-text-muted: #5C524B;
+  --color-muted-light: #7D6E64;
+  --color-field-border: #8F8077;
+  --color-gold: #F5A300;
+  --color-star: #F5A300;
+  --color-sale: #D92D20;
+  --color-deal: #1B7F3A;
+  --color-sale-dark: #D92D20;
+  --color-free: #2A1B14;
+  --color-success-bg: #F5F5F5;
+  --color-error: #B94A48;
+  --color-error-dark: #963A38;
+  --color-skeleton: #EFE5D6;
+  --color-sage: #A9C3A0;
+  --color-sage-soft: #E3EEDD;
+  --color-sage-ink: #2F4A2D;
+  --color-tint-sage: #DDE9D8;
+  --color-tint-lavender: #EADFF0;
+  --color-tint-cream: #F1E7D8;
+  --color-tint-peach: #F8E3D6;
+  --color-secondary: #2A1B14;
+  --color-secondary-soft: #FFF1EA;
+  --color-warning-soft: #FFF5DF;
+  --color-skill-beginner-soft: #F9F0D3;
+  --color-skill-beginner-ink: #4A3A00;
+  --color-skill-intermediate-soft: #F6E1D6;
+  --color-skill-intermediate-ink: #5A2410;
+  --color-skill-advanced-soft: #2A1B14;
+  --color-skill-advanced-ink: #FFFFFF;
+  --color-accent: #2A1B14;
+  --color-accent-hover: #4A3326;
+  --color-accent-soft: #F3EEE8;
+  --color-ink: #2A1B14;
+  --color-ink-light: #7D6E64;
+  --color-moss: #2A1B14;
+  --color-cart-blue: #2A1B14;
+  --color-sale-green: #2A1B14;
+  --color-sale-green-dark: #4A3326;
+  --color-sale-green-soft: #F3EEE8;
   --radius-md: 8px;
   --radius-lg: 10px;
   --radius-xl: 12px;
@@ -597,12 +640,9 @@ button:not(:disabled):active,
 .admin-theme table { border-collapse: collapse; }
 .admin-theme nav { scrollbar-width: thin; scrollbar-color: #D1D5DB transparent; }
 
-/* Fraunces character: soft, rounded terminals + the quirky "wonk" forms. */
 .font-heading, .font-logo {
-  /* opsz pinned to the sturdy text cut at every size: the auto display cut is thin and tall. */
-  font-variation-settings: 'SOFT' 100, 'WONK' 0, 'opsz' 14;
-  font-optical-sizing: none;
   font-weight: 600;
+  letter-spacing: -0.02em;
 }
 @media (min-width: 1024px) {
   body { font-size: 1.0625rem; }

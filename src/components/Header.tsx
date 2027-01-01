@@ -23,19 +23,34 @@ import type { Product } from '../lib/types'
 import { profileDisplayName, profileInitial } from '../lib/profileName'
 import { MaterialIcon } from './MaterialIcon'
 import { Logo } from './Logo'
+import { NIcon } from './NIcon'
 
 const NAV_LINKS = [
-  { href: '/crochet-patterns-for-beginners', label: 'Beginner' },
+  { href: '/shop/amigurumi', label: 'Amigurumi' },
+  { href: '/shop/wearables', label: 'Wearables' },
   { href: '/free-crochet-patterns', label: 'Free patterns' },
+  { href: '/crochet-patterns-for-beginners', label: 'Beginner' },
   { href: '/guides', label: 'Guides' },
-  { href: '/about', label: 'Our story' },
 ] as const
+
+const ANIMAL_LINKS = [
+  ['bunny', 'Bunny'],
+  ['bear', 'Bear'],
+  ['cat', 'Cat'],
+  ['dog', 'Dog'],
+  ['frog', 'Frog'],
+  ['fox', 'Fox'],
+  ['horse', 'Horse'],
+  ['ducks-and-birds', 'Bird'],
+] as const
+
+const MENU_PHOTO = 'https://anlsellghialszuuvipw.supabase.co/storage/v1/object/public/product-images/883362ad-3c3c-4f8f-901c-2d0a982891d7-plush_turtle_sitting_on_placemat_202609092313-card.webp'
 
 /** The topic hubs: grouped pattern pages that are also the best entry points for search engines. */
 const TOPIC_LINKS = [
   { href: '/amigurumi-animals', label: 'Amigurumi animals' },
-  { href: '/mini-amigurumi-and-keychains', label: 'Mini and keychains' },
-  { href: '/amigurumi-in-clothes-and-hats', label: 'Dressed amigurumi' },
+  { href: '/mini-amigurumi-and-keychains', label: 'Minis and keychains' },
+  { href: '/amigurumi-in-clothes-and-hats', label: 'Toys in clothes' },
   { href: '/shop/no-sew-amigurumi', label: 'No-sew amigurumi' },
 ] as const
 
@@ -47,10 +62,6 @@ const POPULAR_SEARCHES = [
 ] as const
 
 /** Nav label: sentence case, bold, 15px. */
-const NAV_LABEL =
-  'yarn-link whitespace-nowrap text-[15px] font-bold tracking-[0.01em] text-ink hover:text-coral'
-
-const TILE_COLORS = ['#F1E7D8', '#EADFF0', '#DDE9D8', '#F8E3D6'] as const
 
 export function Header() {
   const { user, profile, signOut, loading: authLoading } = useAuth()
@@ -73,6 +84,7 @@ export function Header() {
 
   const shopWrapRef = useRef<HTMLDivElement>(null)
   const accountWrapRef = useRef<HTMLDivElement>(null)
+  const searchWrapRef = useRef<HTMLDivElement>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
 
@@ -114,6 +126,7 @@ export function Header() {
     const onDown = (e: MouseEvent) => {
       const t = e.target as Node
       if (shopWrapRef.current && !shopWrapRef.current.contains(t)) setShopOpen(false)
+      if (searchWrapRef.current && !searchWrapRef.current.contains(t)) setSearchOpen(false)
       if (accountWrapRef.current && !accountWrapRef.current.contains(t)) setAccountOpen(false)
     }
     const onKey = (e: KeyboardEvent) => {
@@ -129,10 +142,6 @@ export function Header() {
       document.removeEventListener('keydown', onKey)
     }
   }, [])
-
-  useEffect(() => {
-    if (searchOpen) searchInputRef.current?.focus()
-  }, [searchOpen])
 
   const openSearch = () => {
     setShopOpen(false)
@@ -177,272 +186,185 @@ export function Header() {
 
   return (
     <>
-      <header className="glass sticky top-0 z-40 border-b border-border">
-        <div className="mx-auto flex h-[67px] max-w-site items-center justify-between gap-2 page-gutter sm:gap-6 lg:h-[78px]">
-          <Logo variant="full" />
+      <header className="n-head sticky top-0 z-40 bg-white">
+        <div ref={searchWrapRef} className="n-in relative">
+          <div className="n-bar">
+            <Logo variant="full" />
 
-          {/* Primary nav (desktop) */}
-          <nav className="hidden items-center gap-[29px] lg:flex" aria-label="Primary">
-            <div ref={shopWrapRef} className="relative">
+            <form onSubmit={submitSearch} role="search" className="n-find">
+              <input
+                ref={searchInputRef}
+                type="search"
+                value={query}
+                onFocus={openSearch}
+                onChange={(e) => {
+                  setQuery(e.target.value)
+                  setSearchOpen(true)
+                  if (!e.target.value.trim()) setSuggestions([])
+                }}
+                onKeyDown={(e) => {
+                  if (e.key !== 'ArrowDown') return
+                  const first = document.querySelector<HTMLAnchorElement>('[data-suggest]')
+                  if (first) {
+                    e.preventDefault()
+                    first.focus()
+                  }
+                }}
+                placeholder="Search bunny, cardigan, keychain"
+                aria-label="Search patterns"
+                autoComplete="off"
+              />
+              <button type="submit" aria-label="Search">
+                <NIcon name="search" />
+              </button>
+            </form>
+
+            <div className="n-act">
+              <Link href="/account/wishlist" aria-label="Saved patterns" prefetch={false}>
+                <NIcon name="heart" />
+                <span className="n-ds">Saved</span>
+              </Link>
+              {!authLoading && !user ? (
+                <button type="button" className="n-ds" onClick={() => requireAuth()} onPointerEnter={preloadAuthSheet} onFocus={preloadAuthSheet}>
+                  <NIcon name="user" />
+                  Sign in
+                </button>
+              ) : (
+                <div ref={accountWrapRef} className="n-ds relative">
+                  <button
+                    type="button"
+                    aria-label="Your account"
+                    aria-expanded={accountOpen}
+                    onClick={() => setAccountOpen((v) => !v)}
+                    className="inline-flex min-h-11 items-center gap-2"
+                  >
+                    <NIcon name="user" />
+                    Account
+                  </button>
+                  {accountOpen && user && (
+                    <AccountDropdown
+                      profile={profile}
+                      email={user.email}
+                      onClose={() => setAccountOpen(false)}
+                      onSignOut={() => {
+                        void signOut()
+                        setAccountOpen(false)
+                      }}
+                    />
+                  )}
+                </div>
+              )}
+              <button
+                type="button"
+                aria-label={`Cart${cartCount > 0 ? `, ${cartCount} items` : ''}`}
+                onClick={openDrawer}
+                onPointerEnter={preloadCartDrawer}
+                onFocus={preloadCartDrawer}
+              >
+                <NIcon name="bag" />
+                <span key={cartCount} className={cartCount > 0 ? 'animate-pop' : undefined}>
+                  Cart ({cartCount})
+                </span>
+              </button>
+              <button
+                type="button"
+                className="n-burger"
+                aria-label="Open menu"
+                aria-expanded={menuOpen}
+                onClick={() => {
+                  setSearchOpen(false)
+                  setMenuOpen(true)
+                }}
+              >
+                <NIcon name="menu" />
+              </button>
+            </div>
+          </div>
+
+          <nav className="n-nav" aria-label="Main">
+            <div ref={shopWrapRef} className="contents">
               <button
                 type="button"
                 aria-expanded={shopOpen}
-                aria-haspopup="true"
                 aria-controls="shop-menu"
                 onClick={() => {
                   setSearchOpen(false)
                   setShopOpen((v) => !v)
                 }}
-                className={`${NAV_LABEL} inline-flex min-h-11 items-center gap-1.5`}
               >
-                Shop patterns
-                <svg
-                  width="10"
-                  height="10"
-                  viewBox="0 0 10 10"
-                  fill="none"
-                  aria-hidden
-                  className={`transition-transform duration-[var(--dur-fast)] ${shopOpen ? 'rotate-180' : ''}`}
-                >
-                  <path d="M1 3l4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
+                All patterns
+                <NIcon name="down" className={shopOpen ? 'rotate-180' : ''} />
               </button>
               {shopOpen && <ShopMegaMenu categories={categories} onClose={() => setShopOpen(false)} />}
             </div>
             {NAV_LINKS.map((l) => (
-              <Link key={l.href} href={l.href} className={NAV_LABEL}>
+              <Link key={l.href} href={l.href} aria-current={pathname === l.href ? 'page' : undefined}>
                 {l.label}
               </Link>
             ))}
           </nav>
 
-          {/* Actions */}
-          <div className="flex items-center gap-1 text-ink sm:gap-2">
-            <button
-              type="button"
-              aria-label="Search patterns"
-              aria-expanded={searchOpen}
-              onClick={() => (searchOpen ? closeSearch() : openSearch())}
-              className="inline-flex size-11 items-center justify-center transition-colors hover:text-coral"
-            >
-              <MaterialIcon name="search" size={22} color="currentColor" />
-            </button>
-
-            <button
-              type="button"
-              aria-label="Wishlist"
-              onClick={() => router.push('/account/wishlist')}
-              className="hidden size-11 items-center justify-center transition-colors hover:text-coral min-[480px]:inline-flex"
-            >
-              <MaterialIcon name="favorite" size={21} color="currentColor" />
-            </button>
-
-            {!authLoading && !user ? (
-              <button
-                type="button"
-                onClick={() => requireAuth()}
-                onPointerEnter={preloadAuthSheet}
-                onFocus={preloadAuthSheet}
-                className={`${NAV_LABEL} hidden min-h-11 items-center px-2 lg:inline-flex`}
-              >
-                Sign in
-              </button>
-            ) : (
-              <div ref={accountWrapRef} className="relative hidden lg:block">
-                <button
-                  type="button"
-                  aria-label="Your account"
-                  aria-expanded={accountOpen}
-                  onClick={() => setAccountOpen((v) => !v)}
-                  className="inline-flex size-11 items-center justify-center transition-colors hover:text-coral"
-                >
-                  <MaterialIcon name="person" size={22} color="currentColor" />
-                </button>
-                {accountOpen && user && (
-                  <AccountDropdown
-                    profile={profile}
-                    email={user.email}
-                    onClose={() => setAccountOpen(false)}
-                    onSignOut={() => {
-                      void signOut()
-                      setAccountOpen(false)
-                    }}
-                  />
-                )}
-              </div>
-            )}
-
-            <button
-              type="button"
-              aria-label={`Cart${cartCount > 0 ? `, ${cartCount} items` : ''}`}
-              onClick={openDrawer}
-              onPointerEnter={preloadCartDrawer}
-              onFocus={preloadCartDrawer}
-              className="relative inline-flex min-h-11 min-w-11 items-center justify-center gap-1 px-2 text-[12px] font-semibold transition-colors hover:text-coral"
-            >
-              <MaterialIcon name="shopping_bag" size={22} color="currentColor" className="sm:hidden" />
-              <span key={`t${cartCount}`} className={`hidden sm:inline ${cartCount > 0 ? 'animate-pop' : ''}`}>Cart ({cartCount})</span>
-              {cartCount > 0 && (
-                <span key={cartCount} className="animate-pop absolute right-0 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-coral px-1 text-[12px] font-bold leading-none text-white sm:hidden">
-                  {cartCount}
-                </span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              aria-label="Open menu"
-              aria-expanded={menuOpen}
-              onClick={() => {
-                setSearchOpen(false)
-                setMenuOpen(true)
-              }}
-              className="-mr-2 inline-flex size-11 items-center justify-center lg:hidden"
-            >
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden>
-                <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        {/* Search panel */}
-        {searchOpen && (
-          <div className="panel-in absolute inset-x-0 top-full border-b border-border bg-bg shadow-[0_24px_40px_-24px_rgba(32,32,68,0.28)]">
-            <div className="mx-auto max-w-site page-gutter py-6 lg:py-9">
-              <form onSubmit={submitSearch} role="search" className="flex items-center gap-4 border-b-2 border-ink pb-3">
-                <MaterialIcon name="search" size={26} color="currentColor" className="shrink-0 text-ink" />
-                <input
-                  ref={searchInputRef}
-                  type="search"
-                  value={query}
-                  onChange={(e) => {
-                    setQuery(e.target.value)
-                    if (!e.target.value.trim()) setSuggestions([])
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'ArrowDown') {
-                      const first = document.querySelector<HTMLAnchorElement>('[data-suggest]')
-                      if (first) {
-                        e.preventDefault()
-                        first.focus()
-                      }
-                    }
-                  }}
-                  placeholder="Search patterns"
-                  aria-label="Search patterns"
-                  autoComplete="off"
-                  className="min-w-0 flex-1 bg-transparent font-heading text-[28px] text-ink placeholder:text-muted-light !outline-none md:text-[40px] [&::-webkit-search-cancel-button]:hidden"
-                />
-                <button
-                  type="button"
-                  onClick={closeSearch}
-                  aria-label="Close search"
-                  className="inline-flex size-11 shrink-0 items-center justify-center text-ink hover:text-coral"
-                >
-                  <MaterialIcon name="close" size={24} color="currentColor" />
-                </button>
-              </form>
-
+          {searchOpen && (
+            <div className="n-sug panel-in">
               {query.trim() ? (
-                <div className="pt-6">
-                  {suggestions.length > 0 ? (
-                    <>
-                      <p className="sr-only" role="status" aria-live="polite">
-                        {suggestions.length} {suggestions.length === 1 ? 'suggestion' : 'suggestions'}. Press the down arrow to browse them.
-                      </p>
-                      <ul aria-label="Search suggestions" className="grid grid-cols-1 gap-x-8 gap-y-1 md:grid-cols-2 lg:grid-cols-5 lg:gap-x-5">
-                        {suggestions.map((p, i) => (
-                          <li key={p.id}>
-                            <Link
-                              href={`/pattern/${p.slug}`}
-                              data-suggest=""
-                              onKeyDown={(e) => {
-                                const all = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-suggest]'))
-                                const at = all.indexOf(e.currentTarget)
-                                if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
-                                  e.preventDefault()
-                                  all[Math.min(all.length - 1, at + 1)]?.focus()
-                                } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
-                                  e.preventDefault()
-                                  if (at <= 0) searchInputRef.current?.focus()
-                                  else all[at - 1]?.focus()
-                                }
-                              }}
-                              onClick={closeSearch}
-                              className="group flex items-center gap-4 py-2 lg:flex-col lg:items-start lg:gap-3"
-                            >
-                              <span
-                                className="relative size-16 shrink-0 overflow-hidden rounded-2xl lg:aspect-square lg:size-auto lg:w-full"
-                                style={{ background: TILE_COLORS[i % TILE_COLORS.length] }}
-                              >
-                                {p.images?.[0] && (
-                                  // eslint-disable-next-line @next/next/no-img-element
-                                  <img
-                                    src={deriveVariantUrl(p.images[0], 'micro')}
-                                    alt=""
-                                    loading="lazy"
-                                    className="h-full w-full object-cover"
-                                  />
-                                )}
-                              </span>
-                              <span className="min-w-0">
-                                <span className="line-clamp-2 block font-heading text-[17px] leading-snug text-ink group-hover:text-violet">
-                                  {p.title}
-                                </span>
-                                <span className="mt-0.5 block text-[12px] font-semibold text-ink">
-                                  {Number(p.price) === 0 ? 'Free' : `$${p.price.toFixed(2)}`}
-                                </span>
-                              </span>
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
-                      <button
-                        type="button"
-                        onClick={() => submitSearch()}
-                        className="mt-5 inline-flex min-h-11 items-center border-b-2 border-coral text-[14px] font-bold tracking-[0.01em] text-ink hover:text-violet"
-                      >
-                        See all results for &ldquo;{query.trim()}&rdquo; ↗
-                      </button>
-                    </>
-                  ) : resultsFor !== query.trim() ? (
-                    <p role="status" className="text-[14px] text-muted">Searching…</p>
-                  ) : (
-                    <p className="text-[14px] text-muted">
-                      No patterns matched &ldquo;{query.trim()}&rdquo; yet. Press Enter to search the full catalogue.
+                suggestions.length > 0 ? (
+                  <>
+                    <p className="sr-only" role="status" aria-live="polite">
+                      {suggestions.length} {suggestions.length === 1 ? 'suggestion' : 'suggestions'}. Press the down arrow to browse them.
                     </p>
-                  )}
-                </div>
+                    <ul aria-label="Search suggestions">
+                      {suggestions.map((p) => (
+                        <li key={p.id}>
+                          <Link
+                            href={`/pattern/${p.slug}`}
+                            data-suggest=""
+                            onKeyDown={(e) => {
+                              const all = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-suggest]'))
+                              const at = all.indexOf(e.currentTarget)
+                              if (e.key === 'ArrowDown') {
+                                e.preventDefault()
+                                all[Math.min(all.length - 1, at + 1)]?.focus()
+                              } else if (e.key === 'ArrowUp') {
+                                e.preventDefault()
+                                if (at <= 0) searchInputRef.current?.focus()
+                                else all[at - 1]?.focus()
+                              }
+                            }}
+                            onClick={closeSearch}
+                          >
+                            {p.images?.[0] && (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={deriveVariantUrl(p.images[0], 'micro')} alt="" loading="lazy" />
+                            )}
+                            <span>{p.title}</span>
+                            <b>{Number(p.price) === 0 ? 'Free' : `$${p.price.toFixed(2)}`}</b>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                    <button type="button" onClick={() => submitSearch()} className="n-more">
+                      See all results for “{query.trim()}”
+                    </button>
+                  </>
+                ) : resultsFor !== query.trim() ? (
+                  <p role="status" className="n-soft">Searching…</p>
+                ) : (
+                  <p className="n-soft">No pattern has “{query.trim()}” in its name. Try one animal or item, such as bunny or cardigan.</p>
+                )
               ) : (
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-6">
-                  <span className="text-[12px] font-extrabold uppercase tracking-[0.06em] text-muted">Popular</span>
+                <div className="flex flex-wrap items-center gap-2.5">
                   {POPULAR_SEARCHES.map((s) => (
-                    <Link
-                      key={s.href}
-                      href={s.href}
-                      onClick={closeSearch}
-                      className="inline-flex min-h-11 items-center rounded-md border-2 border-ink px-4 text-[14px] font-bold tracking-[0.01em] text-ink transition-colors hover:bg-ink hover:text-white"
-                    >
+                    <Link key={s.href} href={s.href} onClick={closeSearch} className="n-chip">
                       {s.label}
                     </Link>
                   ))}
                 </div>
               )}
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </header>
 
-      {searchOpen && (
-        <button
-          type="button"
-          aria-label="Close search"
-          tabIndex={-1}
-          onClick={closeSearch}
-          className="page-in fixed inset-0 z-30 cursor-default bg-navy/35"
-        />
-      )}
 
       {/* Mobile / tablet menu */}
       {menuOpen &&
@@ -451,7 +373,7 @@ export function Header() {
           <div ref={menuRef} className="fixed inset-0 z-[60] lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
             <button type="button" aria-label="Close menu" tabIndex={-1} onClick={closeMenu} className="page-in absolute inset-0 bg-navy/45" />
             <div className="slide-in-right absolute inset-y-0 right-0 flex w-[min(92vw,420px)] flex-col bg-bg shadow-2xl">
-              <div className="flex h-[67px] shrink-0 items-center justify-between border-b border-border page-gutter">
+              <div className="flex h-[76px] shrink-0 items-center justify-between border-b border-border page-gutter">
                 <Logo variant="compact" />
                 <button
                   type="button"
@@ -466,7 +388,7 @@ export function Header() {
               <nav className="flex-1 overflow-y-auto page-gutter py-4" aria-label="Menu">
                 <ul className="border-b border-border pb-3">
                   {[
-                    { href: '/shop', label: 'Shop patterns' },
+                    { href: '/shop', label: 'All patterns' },
                     { href: '/shop?sort=newest', label: 'New arrivals' },
                     { href: '/free-crochet-patterns', label: 'Free patterns' },
                     { href: '/crochet-patterns-for-beginners', label: 'Beginner patterns' },
@@ -474,25 +396,25 @@ export function Header() {
                     { href: '/about', label: 'Our story' },
                   ].map((l) => (
                     <li key={l.href}>
-                      <Link href={l.href} onClick={closeMenu} className="flex min-h-14 items-center font-heading text-[30px] leading-none text-ink hover:text-violet">
+                      <Link href={l.href} onClick={closeMenu} className="flex min-h-14 items-center font-heading text-[1.35rem] leading-tight text-ink hover:text-primary">
                         {l.label}
                       </Link>
                     </li>
                   ))}
                 </ul>
 
-                <p className="pb-1 pt-5 text-[12px] font-extrabold uppercase tracking-[0.06em] text-muted">By topic</p>
+                <p className="pb-1 pt-5 font-heading text-[1.05rem] text-ink">By topic</p>
                 <ul>
                   {TOPIC_LINKS.map((l) => (
                     <li key={l.href} className="border-b border-border">
-                      <Link href={l.href} onClick={closeMenu} className="flex min-h-12 items-center text-[15px] font-semibold text-ink">
+                      <Link href={l.href} onClick={closeMenu} className="flex min-h-12 items-center text-[1.0625rem] text-ink">
                         {l.label}
                       </Link>
                     </li>
                   ))}
                 </ul>
 
-                <p className="pb-1 pt-5 text-[12px] font-extrabold uppercase tracking-[0.06em] text-muted">Categories</p>
+                <p className="pb-1 pt-5 font-heading text-[1.05rem] text-ink">Categories</p>
                 <ul>
                   {categories.map((c) => {
                     const expanded = expandedCategory === c.id
@@ -500,7 +422,7 @@ export function Header() {
                     return (
                       <li key={c.link} className="border-b border-border">
                         <div className="flex items-stretch">
-                          <Link href={c.link} onClick={closeMenu} className="flex min-h-12 flex-1 items-center text-[15px] font-semibold text-ink">
+                          <Link href={c.link} onClick={closeMenu} className="flex min-h-12 flex-1 items-center text-[1.0625rem] text-ink">
                             {c.name}
                           </Link>
                           <button
@@ -596,74 +518,37 @@ export function Header() {
   )
 }
 
-/** Desktop "Shop patterns" panel: categories, skill levels and quick links. */
+/** Desktop "All patterns" panel: categories, animals, collections and the free patterns. */
 function ShopMegaMenu({ categories, onClose }: { categories: CategoryWithCount[]; onClose: () => void }) {
-  const colHead = 'mb-3 text-[12px] font-extrabold uppercase tracking-[0.06em] text-violet'
-  const row =
-    'flex min-h-11 items-center border-b border-border text-[14px] text-ink transition-colors hover:text-violet'
   return (
-    <div id="shop-menu" className="panel-in absolute left-[-1rem] top-full z-50 pt-3">
-      <div className="w-[min(780px,calc(100vw-4rem))] rounded-xl border border-border bg-bg p-7 shadow-card-hover">
-        <div className="grid grid-cols-[1.2fr_1fr_1fr] gap-9">
-          <div>
-            <p className={colHead}>Categories</p>
-            <ul>
-              {categories.map((c) => (
-                <li key={c.link}>
-                  <Link href={c.link} onClick={onClose} className={row}>
-                    <span className="truncate">{c.name}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <p className={colHead}>By skill level</p>
-            <ul>
-              {[
-                { href: '/shop?level=beginner', label: 'Beginner' },
-                { href: '/shop?level=intermediate', label: 'Intermediate' },
-                { href: '/shop?level=advanced', label: 'Advanced' },
-              ].map((l) => (
-                <li key={l.href}>
-                  <Link href={l.href} onClick={onClose} className={row}>
-                    {l.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <p className={`${colHead} mt-7`}>By topic</p>
-            <ul>
-              {TOPIC_LINKS.map((l) => (
-                <li key={l.href}>
-                  <Link href={l.href} onClick={onClose} className={row}>
-                    {l.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <p className={colHead}>Quick links</p>
-            <ul>
-              {[
-                { href: '/shop', label: 'All patterns' },
-                { href: '/shop?sort=newest', label: 'New arrivals' },
-                { href: '/free-crochet-patterns', label: 'Free patterns' },
-              ].map((l) => (
-                <li key={l.href}>
-                  <Link
-                    href={l.href}
-                    onClick={onClose}
-                    className="flex min-h-11 items-center font-heading text-[22px] leading-none text-ink transition-colors hover:text-coral"
-                  >
-                    {l.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
+    <div id="shop-menu" className="n-mega panel-in">
+      <div>
+        <h2>Categories</h2>
+        <Link href="/shop" onClick={onClose}>All patterns</Link>
+        {categories.map((c) => (
+          <Link key={c.link} href={c.link} onClick={onClose}>{c.name}</Link>
+        ))}
+      </div>
+      <div>
+        <h2>By animal</h2>
+        {ANIMAL_LINKS.map(([slug, label]) => (
+          <Link key={slug} href={`/amigurumi-animals/${slug}`} onClick={onClose}>{label}</Link>
+        ))}
+        <Link href="/amigurumi-animals" onClick={onClose}>All animals</Link>
+      </div>
+      <div>
+        <h2>Collections</h2>
+        {TOPIC_LINKS.slice(1).map((l) => (
+          <Link key={l.href} href={l.href} onClick={onClose}>{l.label}</Link>
+        ))}
+        <Link href="/shop?sort=newest" onClick={onClose}>New arrivals</Link>
+        <Link href="/shop/tools-guides" onClick={onClose}>Tools and charts</Link>
+      </div>
+      <div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={MENU_PHOTO} alt="" loading="lazy" />
+        <b>Try one for free</b>
+        <Link href="/free-crochet-patterns" onClick={onClose} className="n-more">See all free patterns</Link>
       </div>
     </div>
   )
